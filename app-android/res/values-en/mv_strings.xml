@@ -1,0 +1,18 @@
+<resources>
+    <string name="mv_home">Home</string>
+    <string name="mv_map">Map</string>
+    <string name="mv_travel">Travel</string>
+    <string name="mv_favorites">Favourites</string>
+    <string name="mv_more">More</string>
+    <string name="mv_where">Where to?</string>
+    <string name="mv_next">Next departures</string>
+    <string name="mv_scheduled">Scheduled</string>
+    <string name="mv_live">Live</string>
+    <string name="mv_offline">Offline</string>
+    <string name="mv_alerts">Alerts</string>
+    <string name="mv_last">Last service</string>
+    <string name="mv_start">Start trip</string>
+    <string name="mv_end">End trip</string>
+    <string name="mv_save">Save</string>
+    <string name="mv_retry">Try again</string>
+</resources>

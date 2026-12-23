@@ -1,0 +1,1 @@
+Distribución interna manual. Ejecutar verificación de CI, revisar licencias y permisos, probar dispositivos físicos y adjuntar informe, SHA256 y APK verificada. La configuración de CI guarda artefactos sin publicarlos. Configurar firma de publicación fuera del repositorio solo con autorización.

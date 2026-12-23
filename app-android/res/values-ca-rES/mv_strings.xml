@@ -1,0 +1,18 @@
+<resources>
+    <string name="mv_home">Inici</string>
+    <string name="mv_map">Mapa</string>
+    <string name="mv_travel">Viatjar</string>
+    <string name="mv_favorites">Favorits</string>
+    <string name="mv_more">Més</string>
+    <string name="mv_where">On vas?</string>
+    <string name="mv_next">Pròximes eixides</string>
+    <string name="mv_scheduled">Horari programat</string>
+    <string name="mv_live">En directe</string>
+    <string name="mv_offline">Sense connexió</string>
+    <string name="mv_alerts">Avisos</string>
+    <string name="mv_last">Últim servici</string>
+    <string name="mv_start">Inicia el viatge</string>
+    <string name="mv_end">Finalitza el viatge</string>
+    <string name="mv_save">Guarda</string>
+    <string name="mv_retry">Torna-ho a provar</string>
+</resources>

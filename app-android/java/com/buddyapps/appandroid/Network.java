@@ -1,0 +1,153 @@
+package com.buddyapps.appandroid;
+import java.util.*;
+import java.util.zip.*;
+import java.io.*;
+import java.time.*;
+import java.time.format.DateTimeFormatter;
+import java.text.Normalizer;
+import java.net.*;
+import java.nio.file.*;
+
+class Network {
+ static final ZoneId TZ=ZoneId.of("Europe/Madrid");
+ static final String[] URLS={"https://www.metrovalencia.es/google_transit_feed/google_transit.zip","https://gateway.softoursistemas.com/auth/public/gtfs/atmv-publico/active"};
+ static final String[] names={"Metrovalencia","MetroBus"};
+ static String norm(String x){return Normalizer.normalize(x.toLowerCase(Locale.ROOT),Normalizer.Form.NFD).replaceAll("\\p{M}","").trim();}
+ static int sec(String x){int i=x.indexOf(':');return Integer.parseInt(x.substring(0,i))*3600+Integer.parseInt(x.substring(i+1,i+3))*60+Integer.parseInt(x.substring(i+4));}
+ static long zero(LocalDate d){return d.atTime(12,0).atZone(TZ).toEpochSecond()-43200;}
+ static String clock(long t){return Instant.ofEpochSecond(t).atZone(TZ).format(DateTimeFormatter.ofPattern("HH:mm"));}
+ static class Stop {
+  String id,name,key,zone;double lat,lon;
+  Stop(Row r){id=r.g("stop_id");name=r.g("stop_name");zone=r.g("zone_id");key=norm(name+" "+id);lat=Double.parseDouble(r.g("stop_lat"));lon=Double.parseDouble(r.g("stop_lon"));}
+  public String toString(){return name+" · "+id;}
+ }
+ static double mx(double lon){return (lon+180)/360;}
+ static double my(double lat){return (1-Math.log(Math.tan(Math.PI/4+Math.toRadians(lat)/2))/Math.PI)/2;}
+ static class Trace {
+  double[] xy=new double[128];int count,last=-1;String color,line;
+  void add(Row r){
+   int seq=Integer.parseInt(r.g("shape_pt_sequence"));if(seq<last)throw new IllegalArgumentException("shape order");last=seq;
+   if(count==xy.length)xy=Arrays.copyOf(xy,count*2);
+   xy[count++]=mx(Double.parseDouble(r.g("shape_pt_lon")));
+   xy[count++]=my(Double.parseDouble(r.g("shape_pt_lat")));
+  }
+ }
+ Map<String,Trace> traces=new LinkedHashMap<>();
+ Map<String,Set<Stop>> byLine=new TreeMap<>();
+ static class Trip {
+  String line,color,head,service,shape;ArrayList<Call> calls=new ArrayList<>();
+ }
+ static class Call {
+  Stop stop;int a,d,n;boolean board,exit;
+ }
+ static class Ride {
+  Ride next;Trip t;int i,j;long start,end,base;
+  Ride(Trip t,int i,int j,long b){this.t=t;this.i=i;this.j=j;base=b;start=b+t.calls.get(i).d;end=b+t.calls.get(j).a;}
+ }
+ static class Row {
+  Map<String,Integer> keys=new HashMap<>();String[] values;
+  boolean regular(String k){String v=g(k);return v.isEmpty()||v.equals("0");}
+  String g(String k){Integer i=keys.get(k);return i==null||i>=values.length?"":values[i].trim();}
+  String[] parse(String s){
+   if(s.indexOf('"')<0)return s.split(",",-1);
+   ArrayList<String> a=new ArrayList<>();StringBuilder b=new StringBuilder();boolean q=false;
+   for(int i=0;i<s.length();i++){char c=s.charAt(i);if(c=='"'){if(q&&i+1<s.length()&&s.charAt(i+1)=='"'){b.append(c);i++;}else q=!q;}else if(c==','&&!q){a.add(b.toString());b.setLength(0);}else b.append(c);}
+   a.add(b.toString());return a.toArray(new String[0]);
+  }
+ }
+ interface Read{void accept(Row r);}
+ static void rows(ZipFile z,String n,Read f)throws IOException{
+  ZipEntry e=z.getEntry(n+".txt");if(e==null){if(n.startsWith("calendar"))return;throw new IOException(n);}
+  try(BufferedReader br=new BufferedReader(new InputStreamReader(z.getInputStream(e),"UTF-8"),65536)){
+   Row r=new Row();String[] keys=r.parse(br.readLine().replace("\ufeff",""));for(int i=0;i<keys.length;i++)r.keys.put(keys[i].trim(),i);
+   String s;while((s=br.readLine())!=null)if(!s.trim().isEmpty()){r.values=r.parse(s);f.accept(r);}
+  }
+ }
+ Map<String,Stop> stops=new LinkedHashMap<>();
+ Map<String,Trip> trips=new HashMap<>();
+ Map<String,String[]> calendar=new HashMap<>();
+ Map<String,Map<String,Boolean>> exceptions=new HashMap<>();
+ Map<String,String[]> lines=new HashMap<>();
+ Set<String> active(LocalDate d){
+  String k=d.format(DateTimeFormatter.BASIC_ISO_DATE);Set<String> a=new HashSet<>();
+  calendar.forEach((id,r)->{if(k.compareTo(r[0])>=0&&k.compareTo(r[1])<=0&&r[1+d.getDayOfWeek().getValue()].equals("1"))a.add(id);});
+  if(exceptions.containsKey(k))exceptions.get(k).forEach((id,v)->{if(v)a.add(id);else a.remove(id);});return a;
+ }
+ Network(File file)throws IOException{
+  try(ZipFile z=new ZipFile(file)){
+   long size=0;Enumeration<? extends ZipEntry> files=z.entries();while(files.hasMoreElements()){ZipEntry e=files.nextElement();size+=e.getSize();if(size>100000000||e.getSize()<0||z.size()>80)throw new IOException();}
+   if(z.getEntry("frequencies.txt")!=null)throw new IOException("frequencies");
+   rows(z,"calendar",r->calendar.put(r.g("service_id"),new String[]{r.g("start_date"),r.g("end_date"),r.g("monday"),r.g("tuesday"),r.g("wednesday"),r.g("thursday"),r.g("friday"),r.g("saturday"),r.g("sunday")}));
+   rows(z,"calendar_dates",r->exceptions.computeIfAbsent(r.g("date"),k->new HashMap<>()).put(r.g("service_id"),r.g("exception_type").equals("1")));
+   rows(z,"stops",r->{Stop s=new Stop(r);stops.put(s.id,s);});
+   rows(z,"routes",r->lines.put(r.g("route_id"),new String[]{r.g("route_short_name"),r.g("route_color")}));
+   rows(z,"trips",r->{Trip t=new Trip();String[] l=lines.get(r.g("route_id"));t.shape=r.g("shape_id");t.line=l[0];t.color=l[1];t.head=r.g("trip_headsign");t.service=r.g("service_id");trips.put(r.g("trip_id"),t);});
+   rows(z,"stop_times",r->{Call c=new Call();c.stop=Objects.requireNonNull(stops.get(r.g("stop_id")));c.n=Integer.parseInt(r.g("stop_sequence"));String arr=r.g("arrival_time"),dep=r.g("departure_time");c.a=sec(arr);c.d=arr.equals(dep)?c.a:sec(dep);c.board=r.regular("pickup_type");c.exit=r.regular("drop_off_type");trips.get(r.g("trip_id")).calls.add(c);});
+   if(z.getEntry("shapes.txt")!=null)rows(z,"shapes",r->traces.computeIfAbsent(r.g("shape_id"),k->new Trace()).add(r));
+   for(Trip t:trips.values()){
+    Trace path=traces.get(t.shape);if(path!=null){path.line=t.line;path.color=t.color;}
+    Set<Stop> group=byLine.computeIfAbsent(t.line,k->new HashSet<>());for(Call c:t.calls)group.add(c.stop);
+   }
+   if(trips.isEmpty()||calendar.isEmpty()&&exceptions.isEmpty())throw new IOException();
+   for(Trip t:trips.values()){if(t.calls.isEmpty())throw new IOException();t.calls.sort(Comparator.comparingInt(c->c.n));}
+  }
+ }
+ List<Ride> find(Stop from,Stop to,ZonedDateTime when,boolean before){
+  ArrayList<Ride> result=new ArrayList<>();LocalDate day=when.toLocalDate();long time=when.toEpochSecond();
+  for(int offset=-1;offset<=(before?0:1);offset++){
+   LocalDate d=day.plusDays(offset);long b=zero(d);Set<String> ids=active(d);
+   for(Trip t:trips.values())if(ids.contains(t.service)){
+    List<Call> cs=t.calls;
+    for(int i=0;i<cs.size()-1;i++){Call c=cs.get(i);if(c.stop!=from||!c.board)continue;
+     for(int j=i+1;j<cs.size();j++){Call v=cs.get(j);if(!v.exit||(to==null?j!=cs.size()-1:v.stop!=to))continue;
+      Ride r=new Ride(t,i,j,b);if(r.end>=r.start&&(before?r.end<=time&&r.end>=day.atStartOfDay(TZ).toEpochSecond():r.start>=time&&r.start<time+86400))result.add(r);break;}
+    }
+   }
+  }
+  result.sort(Comparator.comparingLong(r->before?-r.start:r.start));return result;
+ }
+ // One change at the same GTFS stop. Never infer walkable links from proximity.
+ List<Ride> changes(Stop from,Stop to,ZonedDateTime when,int minutes){
+  Map<Stop,List<Ride>> starts=new HashMap<>(),ends=new HashMap<>();
+  long time=when.toEpochSecond();
+  for(int off=-1;off<=1;off++){
+   LocalDate date=when.toLocalDate().plusDays(off);long base=zero(date);Set<String> ids=active(date);
+   for(Trip t:trips.values())if(ids.contains(t.service)){
+    List<Call> cs=t.calls;int start=-1;
+    for(int j=0;j<cs.size();j++){
+     Call v=cs.get(j);
+     if(v.stop==from&&v.board&&base+v.d>=time&&base+v.d<time+86400)start=j;
+     if(!v.exit)continue;
+     if(v.stop==to&&base+v.a>=time&&base+v.a<time+93600){
+      for(int i=0;i<j;i++){Call u=cs.get(i);if(u.board&&u.stop!=from&&base+u.d>time)ends.computeIfAbsent(u.stop,k->new ArrayList<>()).add(new Ride(t,i,j,base));}
+     }else if(start>=0&&j>start&&v.stop!=from)starts.computeIfAbsent(v.stop,k->new ArrayList<>()).add(new Ride(t,start,j,base));
+    }
+   }
+  }
+  Map<String,Ride> best=new HashMap<>();
+  for(Stop s:starts.keySet())if(ends.containsKey(s)){
+   List<Ride> legs=ends.get(s);legs.sort(Comparator.comparingLong(r->r.start));
+   for(Ride first:starts.get(s)){
+    String key=first.start+" "+first.t.line;
+    for(Ride second:legs){
+     if(second.start<first.end+minutes*60||first.t==second.t||first.t.line.equals(second.t.line))continue;
+     if(second.start>first.end+5400)break;
+     Ride old=best.get(key);
+     if(old==null||old.next.end>second.end){first.next=second;best.put(key,first);}
+    }
+   }
+  }
+  List<Ride> out=new ArrayList<>(best.values());out.sort(Comparator.comparingLong(a->a.next.end));return out;
+ }
+ static Network fetch(File target,int p)throws Exception{
+  HttpURLConnection h=(HttpURLConnection)new URL(URLS[p]).openConnection();h.setUseCaches(false);h.setConnectTimeout(15000);h.setReadTimeout(30000);h.setInstanceFollowRedirects(false);
+  File tmp=new File(target+".part");
+  try{
+   if(h.getResponseCode()!=200)throw new IOException("HTTP "+h.getResponseCode());
+   try(InputStream in=h.getInputStream();FileOutputStream out=new FileOutputStream(tmp)){
+    byte[] buf=new byte[32768];int n,total=0;while((n=in.read(buf))!=-1){if((total+=n)>40000000)throw new IOException();out.write(buf,0,n);}
+   }
+   Network next=new Network(tmp);Files.move(tmp.toPath(),target.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);return next;
+  }finally{h.disconnect();tmp.delete();}
+ }
+}
