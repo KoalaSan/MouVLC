@@ -5,6 +5,7 @@ import static com.buddyapps.appandroid.Network.norm;
 
 final class Roads {
  static final int CAR=1,MOTO=2,BIKE=4,WALK=8;
+ static final int GRID_STEP=25000;
  static class Place {
   final double lat,lon;final String name;
   Place(double lat,double lon,String name){this.lat=lat;this.lon=lon;this.name=name;}
@@ -14,6 +15,8 @@ final class Roads {
  static String meters(double m){return m>=1000?String.format(Locale.FRANCE,"%.1f km",m/1000):Math.round(m)+" m";}
  final int[] y,x,head,to,next,way;
  final byte[] mask,limit,speed,flags,available;
+ final int gridMinY,gridMinX,gridHeight,gridWidth;
+ final int[][] nodeCells;
  final String[] names,keys;
  final Place[] places;
  final Map<Integer,List<int[]>> rules=new HashMap<>();
@@ -22,7 +25,15 @@ final class Roads {
   try(DataInputStream d=new DataInputStream(new BufferedInputStream(src,131072))){
    int n=d.readInt(),w=d.readInt(),e=d.readInt(),t=d.readInt(),p=d.readInt();
    y=new int[n];x=new int[n];head=new int[n];available=new byte[n];Arrays.fill(head,-1);
-   for(int i=0;i<n;i++){y[i]=d.readInt();x[i]=d.readInt();}
+   int minY=Integer.MAX_VALUE,minX=Integer.MAX_VALUE,maxY=Integer.MIN_VALUE,maxX=Integer.MIN_VALUE;
+   for(int i=0;i<n;i++){y[i]=d.readInt();x[i]=d.readInt();minY=Math.min(minY,y[i]);minX=Math.min(minX,x[i]);maxY=Math.max(maxY,y[i]);maxX=Math.max(maxX,x[i]);}
+   gridMinY=minY;gridMinX=minX;gridHeight=(maxY-minY)/GRID_STEP+1;gridWidth=(maxX-minX)/GRID_STEP+1;
+   int[] counts=new int[gridHeight*gridWidth];
+   for(int i=0;i<n;i++)counts[(y[i]-gridMinY)/GRID_STEP*gridWidth+(x[i]-gridMinX)/GRID_STEP]++;
+   nodeCells=new int[counts.length][];
+   for(int i=0;i<counts.length;i++)nodeCells[i]=new int[counts[i]];
+   Arrays.fill(counts,0);
+   for(int i=0;i<n;i++){int cell=(y[i]-gridMinY)/GRID_STEP*gridWidth+(x[i]-gridMinX)/GRID_STEP;nodeCells[cell][counts[cell]++]=i;}
    names=new String[w];limit=new byte[w];speed=new byte[w];flags=new byte[w];
    for(int i=0;i<w;i++){names[i]=str(d);limit[i]=d.readByte();speed[i]=d.readByte();flags[i]=d.readByte();}
    to=new int[e];next=new int[e];way=new int[e];mask=new byte[e];

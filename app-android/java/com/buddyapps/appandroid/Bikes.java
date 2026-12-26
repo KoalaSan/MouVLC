@@ -20,7 +20,7 @@ class Bikes {
      items.add(e.optString("address",s.getString("name"))+"\n"+s.getString("free_bikes")+" bicis · "+s.getString("empty_slots")+(s.optInt("empty_slots")==1?" hueco · ":" huecos · ")+e.optString("slots","—")+" plazas"+(e.optBoolean("renting")?"":" · Sin préstamo")+"\n"+e.optString("last_updated","Sin fecha").replace("T"," "));
     }
     Collections.sort(items);a.runOnUiThread(()->{
-     if(!dialog.isShowing())return;info.setText("JCDecaux · CityBikes · "+items.size()+" estaciones\nDatos del operador · Pueden estar desactualizados.");
+     if(!dialog.isShowing())return;info.setText("Valenbisi · réplica JCDecaux vía CityBikes\n"+items.size()+" estaciones · Datos en tiempo de consulta · Pueden estar desactualizados.");
      EditText q=new EditText(a);q.setHint("Buscar calle");l.addView(q);ListView list=new ListView(a);l.addView(list,-1,a.dp(340));
      ArrayAdapter<String> adapter=new ArrayAdapter<>(a,android.R.layout.simple_list_item_1,items);list.setAdapter(adapter);
      q.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int x,int y,int z){}public void onTextChanged(CharSequence s,int x,int y,int z){adapter.getFilter().filter(s);}public void afterTextChanged(android.text.Editable s){}});

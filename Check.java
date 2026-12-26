@@ -3,6 +3,21 @@ import java.io.*;import java.time.*;import static com.buddyapps.appandroid.Netwo
 class Check{
  public static void main(String[] args)throws Exception{
  for(String name:args){
+ if(name.equals("renfe")){
+  File regional=new File("renfe-regional-check.zip");
+  try{
+   Network.filterRenfe(new File("renfe-check.zip"),regional);
+   Network n=new Network(regional);
+   assert n.stops.size()>10&&n.stops.size()<200;
+   assert n.trips.size()>100&&n.trips.size()<20000;
+   assert n.traces.size()>0&&n.traces.size()<100;
+   Stop from=n.stops.get("65000"),to=n.stops.get("64100");
+   java.util.List<Ride> rides=n.find(from,to,LocalDateTime.parse("2026-12-23T09:00").atZone(TZ),false);
+   System.out.println("Renfe regional: "+n.stops.size()+" stops, "+n.trips.size()+" trips, "+rides.size()+" Valencia-Nord to Xàtiva options");
+   assert !rides.isEmpty();
+  }finally{regional.delete();}
+  continue;
+ }
  Network n=new Network(new File(name+".zip"));System.out.println(n.stops.size()+" "+n.trips.size());
  assert n.traces.size()==(name.equals("metro")?20:209);assert !n.byLine.isEmpty();for(Trace t:n.traces.values()){assert t.count>=4;for(int k=0;k<t.count;k++)assert t.xy[k]>0&&t.xy[k]<1;}
  ZonedDateTime d=LocalDateTime.parse("2026-12-23T09:00").atZone(TZ);

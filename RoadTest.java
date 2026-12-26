@@ -4,6 +4,12 @@ import static com.buddyapps.appandroid.Roads.*;
 class RoadTest{
  public static void main(String[] args)throws Exception{
  Roads roads=new Roads(new FileInputStream("app-android/assets/valencia.bin"));
+ boolean[] indexed=new boolean[roads.y.length];int indexedCount=0;
+ for(int cell=0;cell<roads.nodeCells.length;cell++)for(int node:roads.nodeCells[cell]){
+  assert node>=0&&node<roads.y.length&&!indexed[node];indexed[node]=true;indexedCount++;
+  assert cell==(roads.y[node]-roads.gridMinY)/Roads.GRID_STEP*roads.gridWidth+(roads.x[node]-roads.gridMinX)/Roads.GRID_STEP;
+ }
+ assert indexedCount==roads.y.length;System.out.println("offline map spatial index "+indexedCount+" nodes");
  Place a=new Place(39.4672,-.3774,"Nord"),b=new Place(39.4581,-.3539,"Arts");
  for(int mode:new int[]{1,2,4,8}){
  Route r=roads.route(a,b,mode,0,false);assert r!=null;Tracker t=new Tracker();

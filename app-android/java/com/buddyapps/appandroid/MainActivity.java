@@ -38,10 +38,13 @@ public class MainActivity extends Activity {
  Stop pin;
  protected void attachBaseContext(Context base){
   android.content.res.Configuration cfg=new android.content.res.Configuration(base.getResources().getConfiguration());
-  cfg.setLocale(new Locale("es","ES"));super.attachBaseContext(base.createConfigurationContext(cfg));
+  SharedPreferences p=base.getSharedPreferences("local",0);
+  String language=p.getString("language","es");
+  Locale locale="ca".equals(language)?new Locale("ca","ES"):"en".equals(language)?Locale.UK:new Locale("es","ES");
+  cfg.setLocale(locale);super.attachBaseContext(base.createConfigurationContext(cfg));
  }
- protected void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("local",0);p=prefs.getInt("provider",0);explore=new Explore(this);tab=5;render();}
- final java.lang.ref.SoftReference<Network>[] cache=new java.lang.ref.SoftReference[2];
+ protected void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("local",0);p=Math.max(0,Math.min(2,prefs.getInt("provider",0)));explore=new Explore(this);tab=5;render();}
+ final java.lang.ref.SoftReference<Network>[] cache=new java.lang.ref.SoftReference[3];
  void load(boolean refresh){
   if(busy)return;busy=true;error="";render();File f=file();int provider=p;
   Network cached=refresh||cache[p]==null?null:cache[p].get();
@@ -217,6 +220,7 @@ public class MainActivity extends Activity {
   label(body,"Datos y preferencias",24,true);stamp();if(net!=null)label(body,net.stops.size()+" paradas · "+net.lines.size()+" variantes",16,false);
   if(!busy)button(body,"Actualizar "+names[p],R.drawable.mv_reloj,()->load(true));
   button(body,"Tema",R.drawable.mv_luna,()->new AlertDialog.Builder(this).setItems(new String[]{"Automático","Claro","Oscuro","AMOLED"},(d,i)->{prefs.edit().putInt("theme",i).apply();render();}).show());
+  button(body,"Idioma",R.drawable.mv_mas,()->new AlertDialog.Builder(this).setItems(new String[]{"Español","Valencià","English"},(d,i)->{prefs.edit().putString("language",new String[]{"es","ca","en"}[i]).apply();recreate();}).show());
   button(body,"Valenbisi · disponibilidad",R.drawable.mv_bici,()->Bikes.show(this));
   label(body,"Operadores y tarifas ↗",19,true);
   String[] links={"https://www.metrovalencia.es/","https://www.emtvalencia.es/","https://www.renfe.com/es/es/cercanias/cercanias-valencia","https://atmv.gva.es/"};
