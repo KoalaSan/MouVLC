@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="MouVLC.Light" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:alertDialogTheme">@style/MouVLC.Dialog.Light</item>
+    </style>
+    <style name="MouVLC.Dark" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:alertDialogTheme">@style/MouVLC.Dialog.Dark</item>
+    </style>
+    <style name="MouVLC.Dialog.Light" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textColorPrimary">#ff103450</item>
+        <item name="android:textColorSecondary">#ff4c6276</item>
+        <item name="android:colorAccent">#ff0063a5</item>
+    </style>
+    <style name="MouVLC.Dialog.Dark" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textColorPrimary">#ffecf6ff</item>
+        <item name="android:textColorSecondary">#ffbacbd9</item>
+        <item name="android:colorAccent">#ff8ad2ff</item>
+    </style>
+</resources>

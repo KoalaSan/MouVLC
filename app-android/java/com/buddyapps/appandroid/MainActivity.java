@@ -18,7 +18,7 @@ public class MainActivity extends Activity {
  protected void onDestroy(){if(explore!=null)explore.close();super.onDestroy();}
  public void onRequestPermissionsResult(int code,String[] perms,int[] results){super.onRequestPermissionsResult(code,perms,results);if(code==51)explore.permission();}
  public void onConfigurationChanged(android.content.res.Configuration c){super.onConfigurationChanged(c);if(tab==5)render();}
- SharedPreferences prefs; Network net;Stop from,to;int p,tab,ink,bg,card,blue;boolean busy,before,dark,change;int margin=6;String error="";
+ SharedPreferences prefs; Network net;Stop from,to;int p,tab,ink,bg,card,blue;boolean busy,before,dark,change;int margin=6;String error="";int appliedTheme=-1;
  ZonedDateTime time;LinearLayout body;Ride detail;int limit=12;
  int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
  LinearLayout box(boolean horizontal){LinearLayout l=new LinearLayout(this);l.setOrientation(horizontal?0:1);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
@@ -64,6 +64,8 @@ public class MainActivity extends Activity {
  void render(){
   if(isDestroyed())return;
   int theme=prefs.getInt("theme",0);dark=theme>=2||theme==0&&(getResources().getConfiguration().uiMode&48)==32;
+  int platformTheme=dark?android.R.style.Theme_Material_NoActionBar:android.R.style.Theme_Material_Light_NoActionBar;
+  if(appliedTheme!=platformTheme){appliedTheme=platformTheme;setTheme(platformTheme);}
   ink=dark?0xffecf6ff:0xff103450;bg=theme==3?Color.BLACK:dark?0xff0c1722:0xfff3f6f9;card=dark?0xff192c3c:Color.WHITE;blue=dark?0xff8ad2ff:0xff0063a5;
   if(tab==5){explore.show();return;}
   LinearLayout root=box(false);root.setBackgroundColor(bg);root.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i;});

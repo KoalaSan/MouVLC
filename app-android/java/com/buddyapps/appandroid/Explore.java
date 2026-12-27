@@ -757,18 +757,94 @@ class Explore {
  void saved(String name){String k="place."+name;if(prefs.contains(k)){end=read(k);plan();}else toast("Mantén pulsado el mapa para guardar "+name);}
  void share(Place p){a.startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,p.name+" https://www.openstreetmap.org/?mlat="+p.lat+"&mlon="+p.lon),"Compartir punto"));}
  void menu(){
-  String[] labels={"Preferencias y avisos","Lugares guardados","Gasolineras","Aparcamientos","Carga eléctrica","Farmacias","Hospitales","Restaurantes","Valenbisi","Tráfico DGT ↗","Tema","Mapas sin conexión","Datos y licencias","Transporte público","Privacidad"};
-  new AlertDialog.Builder(a).setTitle("MouVLC").setItems(labels,(d,i)->{
-   if(i==0)settings();else if(i<=7)search(false,new String[]{"","","gasolinera","aparcamiento","cargador","farmacia","hospital","restaurante"}[i]);
-   else if(i==8)Bikes.show(a);else if(i==9)a.open("https://www.dgt.es/conoce-el-estado-del-trafico/informacion-e-incidencias-de-trafico/");
-   else if(i==10)new AlertDialog.Builder(a).setItems(new String[]{"Automático","Claro","Oscuro","AMOLED"},(x,j)->{prefs.edit().putInt("theme",j).apply();showTheme();}).show();
-   else if(i==11)zones.open();
-   else if(i==12)new AlertDialog.Builder(a).setMessage("MouVLC 2.0 beta · © OpenStreetMap contributors · ODbL 1.0, extracto Geofabrik. Horarios de Cercanías Renfe · Open Data Renfe, CC BY 4.0. Transporte programado, sin posición en directo del tren. Sin tráfico en el cálculo. La ubicación se procesa en el dispositivo; el mapa solicita teselas de la zona visible. La señalización real tiene prioridad.")
+  Dialog d=new Dialog(a);d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+  LinearLayout body=a.box(false);body.setBackground(a.shape(a.card,28));body.setPadding(dp(16),dp(10),dp(16),dp(16));
+  LinearLayout grab=a.box(true);grab.setGravity(Gravity.CENTER);
+  View pill=new View(a);pill.setBackground(a.shape(a.dark?0xff3a5369:0xffcdd8e2,4));grab.addView(pill,dp(36),dp(4));body.addView(grab);
+  LinearLayout head=a.box(true);head.setGravity(Gravity.CENTER_VERTICAL);
+  TextView title=a.label(head,"MouVLC",22,true);title.setPadding(dp(6),dp(4),dp(6),dp(4));
+  a.label(head,"Navegación y movilidad",12,false).setTextColor(a.dark?0xffbacbd9:0xff546575);
+  TextView close=new TextView(a);close.setText("×");close.setTextSize(26);close.setTextColor(a.ink);close.setGravity(Gravity.CENTER);
+  close.setContentDescription("Cerrar menú");close.setOnClickListener(v->d.dismiss());head.addView(close,dp(48),dp(48));
+  body.addView(head);
+  EditText q=new EditText(a);q.setHint("Buscar en el menú");q.setSingleLine();q.setTextColor(a.ink);q.setHintTextColor(a.dark?0xffbacbd9:0xff546575);
+  q.setBackground(a.shape(a.bg,22));q.setPadding(dp(16),dp(10),dp(16),dp(10));q.setTextSize(15);q.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));
+  body.addView(q,-1,dp(50));
+  ScrollView sc=new ScrollView(a);LinearLayout list=a.box(false);sc.addView(list);body.addView(sc,new LinearLayout.LayoutParams(-1,0,1f));
+  final int[][] groups={
+   {R.drawable.nav_bell,R.drawable.mv_favoritos,R.drawable.mv_bici,R.drawable.mv_metro,R.drawable.nav_arrow},
+   {R.drawable.mv_ubicacion,R.drawable.mv_mapa,R.drawable.nav_arrow,R.drawable.mv_ubicacion,R.drawable.mv_ubicacion,R.drawable.mv_ubicacion},
+   {R.drawable.mv_luna,R.drawable.mv_mapa,R.drawable.mv_metro,R.drawable.mv_tarjeta,R.drawable.mv_mas}
+  };
+  final String[][] names={
+   {"Preferencias y avisos","Lugares guardados","Valenbisi","Transporte público","Tráfico DGT ↗"},
+   {"Gasolineras","Aparcamientos","Carga eléctrica","Farmacias","Hospitales","Restaurantes"},
+   {"Tema","Mapas sin conexión","Horarios oficiales sin conexión","Datos y licencias","Privacidad"}
+  };
+  final String[] sections={"TU VIAJE","EXPLORAR CERCA","MAPA Y DATOS"};
+  final String[] queries={"","","gasolinera","aparcamiento","cargador","farmacia","hospital","restaurante"};
+  Runnable draw=()->{
+   list.removeAllViews();String filter=Network.norm(q.getText().toString());
+   for(int g=0;g<groups.length;g++){
+    LinearLayout rows=a.box(false);boolean any=false;
+    for(int i=0;i<names[g].length;i++){
+     if(!filter.isEmpty()&&!Network.norm(names[g][i]).contains(filter))continue;
+     any=true;final int gi=g,ii=i;
+     LinearLayout row=a.box(true);row.setMinimumHeight(dp(56));row.setBackground(a.shape(a.bg,18));
+     row.setOnClickListener(v->{d.dismiss();runMenu(gi,ii,queries);});
+     ImageView icon=new ImageView(a);android.graphics.drawable.Drawable dr=a.getDrawable(groups[g][i]).mutate();
+     dr.setTint(a.dark?0xff8ad2ff:0xff0063a5);icon.setImageDrawable(dr);
+     LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(dp(40),dp(40));ip.setMargins(dp(12),0,dp(14),0);row.addView(icon,ip);
+     TextView t=a.label(row,names[g][i],15,true);t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));t.setPadding(dp(2),dp(8),dp(12),dp(8));
+     TextView arrow=new TextView(a);arrow.setText("›");arrow.setTextSize(22);arrow.setTextColor(a.dark?0xff8aa8bd:0xff7c94a8);arrow.setGravity(Gravity.CENTER);
+     row.addView(arrow,dp(36),dp(48));list.addView(row);
+    }
+    if(any){TextView cap=a.label(list,sections[g],12,true);cap.setTextColor(a.dark?0xff8ad2ff:0xff0063a5);cap.setPadding(dp(8),dp(12),dp(8),dp(2));cap.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));}
+   }
+  };
+  q.addTextChangedListener(new android.text.TextWatcher(){
+   public void beforeTextChanged(CharSequence t,int x,int y,int z){}
+   public void onTextChanged(CharSequence t,int x,int y,int z){}
+   public void afterTextChanged(android.text.Editable t){draw.run();}
+  });
+  draw.run();d.setContentView(body);
+  Window w=d.getWindow();w.setBackgroundDrawableResource(android.R.color.transparent);w.setGravity(Gravity.BOTTOM);w.setDimAmount(.35f);
+  d.show();w.setLayout(Math.min(a.getResources().getDisplayMetrics().widthPixels-dp(12),dp(560)),Math.min(a.getResources().getDisplayMetrics().heightPixels*3/4,-2));
+  q.requestFocus();w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+ }
+ void savedPlaces(){
+  LinearLayout l=a.box(false);Dialog d=zones.sheet("Lugares guardados",l);
+  List<String> keys=new ArrayList<>();
+  for(String k:prefs.getAll().keySet())if(k.startsWith("place."))keys.add(k);
+  Collections.sort(keys);
+  if(keys.isEmpty())a.label(l,"Aún no hay lugares guardados. Mantén pulsado el mapa o usa «Guardar» en un destino para añadir Casa, Trabajo, Coche o cualquier sitio.",14,false);
+  for(String k:keys){
+   try{
+    String name=k.substring(6),v=prefs.getString(k,"");String[] xy=v.split(",");
+    Place p=new Place(Double.parseDouble(xy[0]),Double.parseDouble(xy[1]),name);
+    LinearLayout row=a.box(true);row.setBackground(a.shape(a.bg,18));l.addView(row);
+    TextView t=btn(row,name+"\n"+String.format(Locale.ROOT,"%.5f, %.5f",p.lat,p.lon),0,()->{
+     d.dismiss();follow=false;map.center(p.lat,p.lon,17);end=p;plan();
+    });t.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+    TextView rm=new TextView(a);rm.setText("×");rm.setTextSize(22);rm.setTextColor(a.ink);rm.setGravity(Gravity.CENTER);rm.setContentDescription("Quitar "+name);
+    rm.setOnClickListener(v2->{prefs.edit().remove(k).apply();d.dismiss();savedPlaces();});row.addView(rm,dp(48),dp(56));
+   }catch(Exception ignored){}
+  }
+  a.label(l,"Se guardan solo en este dispositivo.",12,false);
+ }
+ void runMenu(int g,int i,String[] queries){
+  if(g==0){
+   if(i==0)settings();else if(i==1)savedPlaces();
+   else if(i==2)Bikes.show(a);else if(i==3)a.go(4);
+   else a.open("https://www.dgt.es/conoce-el-estado-del-trafico/informacion-e-incidencias-de-trafico/");
+  }else if(g==1)search(false,queries[i+2]);
+  else if(i==0)new AlertDialog.Builder(a).setTitle("Tema").setItems(new String[]{"Automático","Claro","Oscuro","AMOLED"},(x,j)->{prefs.edit().putInt("theme",j).apply();showTheme();}).show();
+  else if(i==1)zones.open();
+  else if(i==2)zones.timetables();
+  else if(i==3)new AlertDialog.Builder(a).setMessage("MouVLC 2.0 beta · © OpenStreetMap contributors · ODbL 1.0, extracto Geofabrik. Horarios de Cercanías Renfe · Open Data Renfe, CC BY 4.0. Transporte programado, sin posición en directo del tren. Sin tráfico en el cálculo. La ubicación se procesa en el dispositivo; el mapa solicita teselas de la zona visible. La señalización real tiene prioridad.")
     .setPositiveButton("OpenStreetMap",(x,j)->a.open("https://www.openstreetmap.org/copyright"))
     .setNegativeButton("Renfe CC BY 4.0",(x,j)->a.open("https://data.renfe.com/dataset/horarios-cercanias")).show();
-   else if(i==13)a.go(4);
-   else new AlertDialog.Builder(a).setTitle("Privacidad").setMessage("MouVLC no usa publicidad, registro ni analítica. Tu ubicación se usa en el dispositivo para calcular rutas y seguimiento. No se publica, vende ni comparte tu historial. Las teselas y horarios se descargan desde fuentes públicas.").setPositiveButton("Entendido",null).show();
-  }).show();
+  else new AlertDialog.Builder(a).setTitle("Privacidad").setMessage("MouVLC no usa publicidad, registro ni analítica. Tu ubicación se usa en el dispositivo para calcular rutas y seguimiento. No se publica, vende ni comparte tu historial. Las teselas y horarios se descargan desde fuentes públicas.").setPositiveButton("Entendido",null).show();
  }
  void showTheme(){a.render();}
  void settings(){
