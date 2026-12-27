@@ -24,8 +24,9 @@ public class Guide extends Service implements LocationListener {
  static Tracker track=new Tracker();
  static Runnable listener;
  final Handler timer=new Handler(Looper.getMainLooper());
- LocationManager gps;TextToSpeech voice;boolean ready,over,rerouting;
+ LocationManager gps;TextToSpeech voice;boolean ready,rerouting;
  ToneGenerator tone;SharedPreferences prefs;int last=-1,stage=0;long stamp;
+ static volatile boolean over;
  ExecutorService work=Executors.newSingleThreadExecutor();
  public IBinder onBind(Intent i){return null;}
  static void changed(){if(listener!=null)listener.run();}

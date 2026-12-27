@@ -37,7 +37,9 @@ class Explore {
   }
   return net;
  }
- Street map;FrameLayout root;LinearLayout panel,top;TextView prompt,guide,metrics;boolean boardState;
+ Street map;FrameLayout root;LinearLayout panel,top,navHud;TextView prompt,guide,metrics;
+ TextView navPrimary,navAfter,navArrow,navSpeed,navLimit,navTime,navDist,navArrival,navMute,navCompass,navBoard;LinearLayout navSpeedCard;
+ boolean boardState;
  final String[] modes={"Coche","Moto","Bici","A pie","Bus / metro","Tren"};
  final int[] icons={R.drawable.nav_car,R.drawable.nav_arrow,R.drawable.nav_bike,R.drawable.nav_foot,R.drawable.nav_bus,R.drawable.nav_train};
  final Runnable callback=()->sync();
@@ -118,7 +120,11 @@ class Explore {
    if(r!=null&&previews.isEmpty()){
     Path p=new Path();for(int i=0;i<r.lat.length;i++){float xx=x(mx(r.lon[i])),yy=y(my(r.lat[i]));if(i==0)p.moveTo(xx,yy);else p.lineTo(xx,yy);}
     pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(9*u);pen.setColor(Color.WHITE);c.drawPath(p,pen);
-    pen.setStrokeWidth(5*u);pen.setColor(r.mode==4?0xff008664:0xff1263d5);if(r.mode==8)pen.setPathEffect(new DashPathEffect(new float[]{6*u,8*u},0));c.drawPath(p,pen);pen.setPathEffect(null);pen.setStyle(Paint.Style.FILL);
+    pen.setStrokeWidth((Guide.active?7:5)*u);pen.setColor(Guide.active||r.mode==4?0xff008664:0xff1263d5);if(r.mode==8)pen.setPathEffect(new DashPathEffect(new float[]{6*u,8*u},0));c.drawPath(p,pen);pen.setPathEffect(null);pen.setStyle(Paint.Style.FILL);
+    if(Guide.active&&Guide.track.index>0){
+     Path done=new Path();for(int i=0;i<=Guide.track.index&&i<r.lat.length;i++){float xx=x(mx(r.lon[i])),yy=y(my(r.lat[i]));if(i==0)done.moveTo(xx,yy);else done.lineTo(xx,yy);}
+     pen.setStrokeWidth(5*u);pen.setColor(0xff6b7f90);c.drawPath(done,pen);
+    }
    }
    if(!Guide.active&&previews.size()>1&&getHeight()-top.getHeight()-panel.getHeight()>210*u){
     Journey alt=previews.get((chosen+1)%previews.size());int k=alt.lat.length/3;
@@ -155,7 +161,18 @@ class Explore {
     pen.setColor(0x250560ec);c.drawCircle(x(mx(fix.getLongitude())),y(my(fix.getLatitude())),Math.min(accuracy,2f*getWidth()),pen);
    }
    if(previewFix!=null&&(!Guide.active||Guide.fix==null))point(c,previewFix.getLatitude(),previewFix.getLongitude(),0xff075ae0);
-   if(Guide.fix!=null)point(c,Guide.fix.getLatitude(),Guide.fix.getLongitude(),0xff075ae0);
+   if(Guide.fix!=null){
+    float gx=x(mx(Guide.fix.getLongitude())),gy=y(my(Guide.fix.getLatitude()));
+    if(Guide.active&&Guide.route!=null){
+     c.save();c.translate(gx,gy);c.rotate(Guide.fix.hasBearing()?Guide.fix.getBearing():0);
+     pen.setStyle(Paint.Style.FILL);pen.setColor(Color.WHITE);
+     Path car=new Path();car.moveTo(0,-14*u);car.lineTo(11*u,12*u);car.lineTo(0,7*u);car.lineTo(-11*u,12*u);car.close();
+     pen.setStrokeWidth(3*u);pen.setStyle(Paint.Style.FILL_AND_STROKE);c.drawPath(car,pen);
+     pen.setStyle(Paint.Style.FILL);pen.setColor(0xff075ae0);Path inner=new Path();
+     inner.moveTo(0,-10*u);inner.lineTo(7*u,8*u);inner.lineTo(0,4*u);inner.lineTo(-7*u,8*u);inner.close();c.drawPath(inner,pen);
+     c.restore();
+    }else point(c,Guide.fix.getLatitude(),Guide.fix.getLongitude(),0xff075ae0);
+   }
   }
   void center(double lat,double lon,double z){cx=mx(lon);cy=my(lat);zoom=z;invalidate();}
   void fit(){
@@ -183,6 +200,57 @@ class Explore {
   FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(w,h,g);lp.setMargins(dp(x),dp(y),dp(x),dp(y));root.addView(v,lp);v.setElevation(dp(4));
  }
  TextView btn(LinearLayout l,String text,int icon,Runnable action){TextView v=a.button(l,text,icon,action);v.setTextSize(14);v.setMinHeight(dp(46));return v;}
+ TextView navBtn(int icon,String text,Runnable run){
+  TextView v=new TextView(a);v.setText(text);v.setTextSize(13);v.setTextColor(Color.WHITE);
+  v.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));v.setGravity(Gravity.CENTER);
+  v.setBackground(a.shape(0xdd0b1620,28));v.setMinWidth(dp(50));v.setMinHeight(dp(50));
+  v.setContentDescription(text);if(icon!=0){android.graphics.drawable.Drawable dr=a.getDrawable(icon).mutate();dr.setTint(Color.WHITE);v.setCompoundDrawablesWithIntrinsicBounds(null,dr,null,null);v.setCompoundDrawablePadding(dp(3));}
+  v.setOnClickListener(x->run.run());return v;
+ }
+ /** Turn-by-turn navigation HUD over the map, inspired by Google Maps but on real GPS and OSM data. */
+ void buildNavHud(){
+  navHud=a.box(false);navHud.setVisibility(View.GONE);navHud.setClickable(false);
+  LinearLayout banner=a.box(true);banner.setBackground(a.shape(0xff006354,24));banner.setPadding(dp(14),dp(14),dp(14),dp(14));
+  banner.setElevation(dp(6));floatView(banner,land()?dp(360):-1,-2,Gravity.TOP|Gravity.START,10,8);
+  navArrow=new TextView(a);navArrow.setText("↑");navArrow.setTextSize(40);navArrow.setTextColor(Color.WHITE);
+  navArrow.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));navArrow.setGravity(Gravity.CENTER);navArrow.setContentDescription("Maniobra");
+  banner.addView(navArrow,dp(62),-1);
+  LinearLayout words=a.box(false);banner.addView(words,new LinearLayout.LayoutParams(0,-2,1f));
+  navPrimary=a.label(words,"Preparando guía…",24,true);navPrimary.setTextColor(Color.WHITE);navPrimary.setMaxLines(2);
+  navAfter=a.label(words,"",14,false);navAfter.setTextColor(0xffc9efe7);
+  navHud.addView(banner);
+  LinearLayout side=a.box(false);side.setClickable(false);floatView(side,-2,-2,Gravity.TOP|Gravity.END,10,8);
+  navCompass=navBtn(R.drawable.nav_arrow,"N",()->{follow=!follow;if(follow&&Guide.fix!=null)map.center(Guide.fix.getLatitude(),Guide.fix.getLongitude(),17);sync();});side.addView(navCompass,-1,dp(50));
+  side.addView(navBtn(R.drawable.nav_search,"",()->search(false,"")),-1,dp(50));
+  navMute=navBtn(0,yes("silent")?"🔇":"🔊",()->{prefs.edit().putBoolean("silent",!yes("silent")).apply();navMute.setText(yes("silent")?"🔇":"🔊");toast(yes("silent")?"Avisos silenciados":"Avisos activados");});side.addView(navMute,-1,dp(50));
+  side.addView(navBtn(R.drawable.nav_left,"",zones::layers),-1,dp(50));
+  navHud.addView(side);
+  navSpeedCard=a.box(false);navSpeedCard.setBackground(a.shape(0xdd0b1620,26));navSpeedCard.setPadding(dp(12),dp(6),dp(12),dp(6));
+  floatView(navSpeedCard,-2,-2,Gravity.BOTTOM|Gravity.START,10,land()?10:108);
+  navSpeed=a.label(navSpeedCard,"--",26,true);navSpeed.setTextColor(Color.WHITE);
+  a.label(navSpeedCard,"km/h",11,false).setTextColor(0xffbacbd9);
+  navLimit=a.label(navSpeedCard,"",11,true);navLimit.setTextColor(0xffbacbd9);
+  navHud.addView(navSpeedCard);
+  TextView report=navBtn(0,"⚠ Notificar",()->a.open("https://www.dgt.es/conoce-el-estado-del-trafico/informacion-e-incidencias-de-trafico/"));
+  floatView(report,-2,-2,Gravity.BOTTOM|Gravity.END,10,land()?10:108);navHud.addView(report);
+  LinearLayout eta=a.box(true);eta.setBackground(a.shape(0xff0b0d10,28));eta.setPadding(dp(10),dp(6),dp(10),dp(6));
+  floatView(eta,land()?dp(340):-1,-2,Gravity.BOTTOM|Gravity.START,8,6);
+  TextView close=new TextView(a);close.setText("×");close.setTextSize(28);close.setTextColor(Color.WHITE);close.setGravity(Gravity.CENTER);
+  close.setContentDescription("Finalizar navegación");close.setOnClickListener(v->a.stopService(new Intent(a,Guide.class)));eta.addView(close,dp(50),dp(56));
+  LinearLayout info=a.box(false);eta.addView(info,new LinearLayout.LayoutParams(0,-2,1f));
+  navTime=a.label(info,"",22,true);navTime.setTextColor(0xff64e2b4);
+  LinearLayout sub=a.box(true);info.addView(sub);
+  navDist=a.label(sub,"",13,true);navDist.setTextColor(Color.WHITE);
+  navArrival=a.label(sub,"",13,false);navArrival.setTextColor(0xffbacbd9);
+  TextView details=navBtn(0,"✦",this::steps);details.setMinWidth(dp(48));eta.addView(details,dp(52),dp(56));
+  navHud.addView(eta);
+  navBoard=new TextView(a);navBoard.setText("✓ He subido");navBoard.setTextSize(15);
+  navBoard.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));navBoard.setTextColor(Color.WHITE);
+  navBoard.setGravity(Gravity.CENTER);navBoard.setMinHeight(dp(50));navBoard.setBackground(a.shape(0xff006354,26));
+  navBoard.setContentDescription("Confirmar que has subido al vehículo");
+  navBoard.setOnClickListener(v->a.startService(new Intent(a,Guide.class).setAction("BOARD")));
+  floatView(navBoard,dp(160),-2,Gravity.BOTTOM|Gravity.START,10,land()?70:168);navHud.addView(navBoard);
+ }
  void show(){
   Guide.listener=callback;
   root=new FrameLayout(a);root.setBackgroundColor(a.bg);root.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i;});
@@ -203,6 +271,7 @@ class Explore {
   floatView(controls,dp(58),-2,Gravity.CENTER_VERTICAL|Gravity.END,9,0);
   floatView(credit,-2,-2,Gravity.BOTTOM|Gravity.START,10,0);
   panel.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->credit.setTranslationY(land()?-dp(5):-v.getHeight()-dp(9)));
+  buildNavHud();
   a.setContentView(root);root.requestApplyInsets();refresh();map.post(()->{
    if(Guide.active)sync();
    else{
@@ -229,13 +298,14 @@ class Explore {
   if(a.tab!=5||panel==null||a.isDestroyed())return;top.removeAllViews();panel.removeAllViews();
   if(!Guide.active&&Guide.roads!=null&&mode==16&&activeNet()!=null&&start!=null&&end!=null&&!publicQueried){plan();return;}
   if(Guide.active){
-   guide=a.label(top,Guide.status,20,true);guide.setBackground(a.shape(0xff006354,20));guide.setTextColor(Color.WHITE);guide.setPadding(dp(16),dp(16),dp(16),dp(16));
-   metrics=a.label(panel,Guide.transitRide!=null?"Seguimiento del teléfono · horario programado":"GPS",16,true);LinearLayout l=a.box(true);a.add(panel,l);
+   top.setVisibility(View.GONE);panel.setVisibility(View.GONE);
+   if(navHud==null)buildNavHud();
+   navHud.setVisibility(View.VISIBLE);
    boardState=Guide.transitBoarded;
-   if(Guide.transitRide!=null&&!Guide.transitBoarded)btn(l,"He subido",0,()->a.startService(new Intent(a,Guide.class).setAction("BOARD")));
-   btn(l,"Avisos",0,this::settings);btn(l,"Finalizar",0,()->a.stopService(new Intent(a,Guide.class))).setTextColor(0xffe64a32);
    sync();return;
   }
+  top.setVisibility(View.VISIBLE);panel.setVisibility(View.VISIBLE);
+  if(navHud!=null)navHud.setVisibility(View.GONE);
   if(end!=null&&start!=null&&!land()){
    LinearLayout pair=a.box(true);pair.setBackground(a.shape(a.card,24));a.add(top,pair);
    LinearLayout fields=a.box(false);a.add(pair,fields);
@@ -401,36 +471,49 @@ class Explore {
  View.OnTouchListener panelTouch(){return new View.OnTouchListener(){float y;public boolean onTouch(View v,MotionEvent e){if(e.getAction()==0)y=e.getRawY();if(e.getAction()==1){float dy=y-e.getRawY();expanded=Math.abs(dy)<dp(15)?!expanded:dy>0;refresh();}return true;}};}
  void primary(TextView t){t.setTextColor(Color.WHITE);t.setBackground(a.shape(0xff006d78,24));}
  void toast(String s){Toast.makeText(a,s,Toast.LENGTH_LONG).show();}
+ static String duration(long sec){
+  long m=Math.max(1,(sec+30)/60);return (m>=60?(m/60)+" h ":"")+(m%60)+" min";
+ }
  void sync(){
   if(a.isDestroyed()||a.tab!=5)return;
   if(!Guide.active){if(wasActive){wasActive=false;previews=Collections.emptyList();route=null;publicRide=null;publicRides=Collections.emptyList();publicQueried=false;start=null;previewFix=null;message="Guía finalizada";a.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);refresh();}return;}
-  if(!wasActive||guide==null){wasActive=true;refresh();return;}
+  if(!wasActive||navHud==null){wasActive=true;refresh();return;}
   if(Guide.transitRide!=null&&boardState!=Guide.transitBoarded){refresh();return;}
   a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);route=Guide.route;
   if(Guide.transitRide!=null)publicRide=Guide.transitRide;
-  guide.setText(Guide.status);
-  Location l=Guide.fix;String info="Esperando GPS";
-  metrics.setTextColor(a.ink);metrics.setBackground(null);metrics.setPadding(0,0,0,0);
+  Location l=Guide.fix;String primary=Guide.status,after="";
+  navSpeed.setText("--");navLimit.setText("");navSpeedCard.setBackground(a.shape(0xdd0b1620,26));
+  navTime.setText("");navDist.setText("");navArrival.setText("");
   if(Guide.transitRide!=null){
-   info="Seguimiento del teléfono · horario programado · "+(l==null?"sin señal GPS":("±"+Math.round(l.getAccuracy())+" m"));
+   Network.Ride ride=Guide.transitRide;Network.Ride lastRide=ride.next==null?ride:ride.next;
+   after="L"+ride.t.line+" · "+ride.t.head+" · Horario programado";
+   navTime.setText(Network.clock(lastRide.end));
+   navDist.setText("Llegada prevista");
+   navArrival.setText(Guide.transitBoarded?"Seguimiento del teléfono":"Pulsa He subido");
    if(l!=null&&follow)map.center(l.getLatitude(),l.getLongitude(),16);
   }else if(l!=null&&route!=null){
-   if(follow)map.center(l.getLatitude(),l.getLongitude(),16);
+   if(follow)map.center(l.getLatitude(),l.getLongitude(),17);
    int index=Math.max(0,Math.min(Guide.track.index,route.last()));
-   int limit=route.limits[index];double remaining=route.dist[route.last()]-Guide.track.progress;
-   info=meters(remaining)+" restantes · ±"+Math.round(l.getAccuracy())+" m";
-   if(route.mode==CAR||route.mode==MOTO){
-    info+=(l.hasSpeed()?" · "+Math.round(l.getSpeed()*3.6)+" km/h":" · Velocidad sin señal");
-    info+=limit>0?" · Límite OSM "+limit+" km/h":" · Límite OSM desconocido";
-    boolean overLimit=limit>0&&l.hasSpeed()&&l.getSpeed()*3.6>limit+prefs.getInt("tolerance",5);
-    metrics.setTextColor(overLimit?Color.WHITE:a.ink);
-    metrics.setBackground(overLimit?a.shape(0xffc62828,12):null);
-    int inset=overLimit?dp(8):0;metrics.setPadding(inset,inset,inset,inset);
-   }else{
-    metrics.setTextColor(a.ink);metrics.setBackground(null);metrics.setPadding(0,0,0,0);
-   }
+   int i=Guide.track.maneuver(route),j=i+1;
+   while(j<route.last()&&route.instructions[j]==null)j++;
+   double remaining=Math.max(0,route.dist[route.last()]-Guide.track.progress);
+   double left=Math.max(0,route.dist[i]-Guide.track.progress);
+   String instruction=route.instructions[i]==null?Guide.status:route.instructions[i];
+   primary=meters(left)+"  ·  "+instruction;
+   after=j<=route.last()&&route.instructions[j]!=null?"Después · "+route.instructions[j]:end==null?"":"Después · llegada a "+end.name;
+   navArrow.setText(instruction.toLowerCase(Locale.ROOT).contains("izquierda")?"↰":instruction.toLowerCase(Locale.ROOT).contains("derecha")?"↱":instruction.toLowerCase(Locale.ROOT).contains("rotonda")?"⟳":"↑");
+   long eta=Math.round(route.seconds*remaining/Math.max(1,route.dist[route.last()]));
+   navTime.setText(duration(eta));navDist.setText(meters(remaining));
+   navArrival.setText("· "+LocalTime.now().plusSeconds(eta).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")));
+   int limit=route.limits[index];double speed=l.hasSpeed()?l.getSpeed()*3.6:-1;
+   navSpeed.setText(speed<0?"--":String.valueOf(Math.round(speed)));
+   navLimit.setText(limit>0?"Límite "+limit:"");
+   if(Guide.over)navSpeedCard.setBackground(a.shape(0xffc62828,26));
   }
-  metrics.setText(info);map.invalidate();
+  navPrimary.setText(primary);navAfter.setText(after);
+  navCompass.setText(follow?"N":"◎");
+  if(navBoard!=null)navBoard.setVisibility(Guide.transitRide!=null&&!Guide.transitBoarded?View.VISIBLE:View.GONE);
+  map.invalidate();
  }
  boolean back(){if(Guide.active){a.moveTaskToBack(true);return true;}if(expanded){expanded=false;refresh();return true;}if(end!=null){end=null;plan();return true;}return false;}
  List<Network.Stop> nearbyStops(Place place){

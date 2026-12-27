@@ -121,3 +121,4 @@ Beta 20 · 27-12-2026
 - `sh build.sh` / build-apk.sh: APK firmada, versionCode 24, API 26–36, certificado SHA-256 `5477ead4ffc23aa6f53d79633910a25e7eff42be76eb9bbf14f9f5ee54f5ee93`, SHA-256 APK `7dbc29c7224cadc651c880f394364508de647d7d011d023bd6f225fd3cf7a8f1`.
 - Pendiente comprobar la interfaz nueva y los permisos en el teléfono.
 Beta 21 · 27-12-2026: `sh test.sh` y `sh check.sh` superados; compilación y firma verificadas (versionCode 25, SHA-256 APK `052ef7a48c253d2ca5b2150668f47e6b69a8f3600c2690e3e3e2c151e06e6dd6`). Rediseño visual basado en captura real del menú; pendiente comprobar en pantalla.
+Beta 22 · 27-12-2026: `sh test.sh` y `sh check.sh` superados; APK firmada versionCode 26, SHA-256 `58ac8d41cd1ace75fc0e221af4586f046aac83097c401f797bb848fe84e1fc82`. Interfaz de navegación creada sobre datos reales del servicio Guide; pendiente validación en pantalla con GPS físico.
