@@ -17,3 +17,4 @@ Beta 12 restringe la representación offline a zoom de calle y vistas pequeñas 
 - EMT, GTFS-RT verificado, tarifas, alarmas de viaje y eventos. Cercanías Renfe se integra mediante GTFS programado.
 - Valenciano e inglés completos, voz de búsqueda, historial, estadísticas, widgets, GPX, copias, personalización avanzada y compartir ruta o ETA.
 - Verificar Gradle en SDK convencional, CI, accesibilidad, interfaz, instrumentación y publicación. No hay publicación, firma comercial ni despliegue.
+Beta 20 · Catálogo de 9 GTFS oficiales con descarga por zona, recorte geográfico y validación transaccional; perfil Tren con ventanas Renfe descargables para cualquier zona de España; cuarta red configurable sin salir del mapa. Regresión completa y firma verificadas.

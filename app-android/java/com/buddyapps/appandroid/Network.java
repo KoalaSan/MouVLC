@@ -11,7 +11,7 @@ import java.nio.file.*;
 class Network {
  static final ZoneId TZ=ZoneId.of("Europe/Madrid");
  static final String[] URLS={"https://www.metrovalencia.es/google_transit_feed/google_transit.zip","https://gateway.softoursistemas.com/auth/public/gtfs/atmv-publico/active","https://ssl.renfe.com/ftransit/Fichero_CER_FOMENTO/fomento_transit.zip"};
- static final String[] names={"Metrovalencia","MetroBus","Cercanías Renfe"};
+ static final String[] names={"Metrovalencia","MetroBus","Cercanías Renfe","Red descargada"};
  static String norm(String x){return Normalizer.normalize(x.toLowerCase(Locale.ROOT),Normalizer.Form.NFD).replaceAll("\\p{M}","").trim();}
  static int sec(String x){int i=x.indexOf(':');return Integer.parseInt(x.substring(0,i))*3600+Integer.parseInt(x.substring(i+1,i+3))*60+Integer.parseInt(x.substring(i+4));}
  static long zero(LocalDate d){return d.atTime(12,0).atZone(TZ).toEpochSecond()-43200;}
@@ -26,7 +26,7 @@ class Network {
  static class Trace {
   double[] xy=new double[128];int count,last=-1;String color,line;
   void add(Row r){
-   int seq=Integer.parseInt(r.g("shape_pt_sequence"));if(seq<last)throw new IllegalArgumentException("shape order");last=seq;
+   int seq=Integer.parseInt(r.g("shape_pt_sequence"));if(seq<=last)return;last=seq;
    if(count==xy.length)xy=Arrays.copyOf(xy,count*2);
    xy[count++]=mx(Double.parseDouble(r.g("shape_pt_lon")));
    xy[count++]=my(Double.parseDouble(r.g("shape_pt_lat")));
@@ -140,11 +140,11 @@ class Network {
   List<Ride> out=new ArrayList<>(best.values());out.sort(Comparator.comparingLong(a->a.next.end));return out;
  }
  interface Keep{boolean test(Row row);}
- static boolean inRenfeRegion(String lat,String lon){
+ static boolean inBox(String lat,String lon,double south,double north,double west,double east){
   if(lat.isEmpty()||lon.isEmpty())return false;
-  double y=Double.parseDouble(lat),x=Double.parseDouble(lon);
-  return y>=37.7&&y<=40.9&&x>=-1.8&&x<=0.8;
+  try{double y=Double.parseDouble(lat),x=Double.parseDouble(lon);return y>=south&&y<=north&&x>=west&&x<=east;}catch(Exception bad){return false;}
  }
+ static boolean inRenfeRegion(String lat,String lon){return inBox(lat,lon,37.7,40.9,-1.8,0.8);}
  static void copyFiltered(ZipFile source,ZipOutputStream output,String name,Keep keep)throws IOException{
   ZipEntry entry=source.getEntry(name+".txt");if(entry==null)return;
   output.putNextEntry(new ZipEntry(name+".txt"));
@@ -155,17 +155,20 @@ class Network {
    String line;while((line=br.readLine())!=null)if(!line.trim().isEmpty()){row.values=row.parse(line);if(keep.test(row))output.write((line+"\n").getBytes("UTF-8"));}
   }finally{output.closeEntry();}
  }
- static void filterRenfe(File sourceFile,File regionalFile)throws IOException{
+ /** Keep only a geographic window, so big national feeds stay small and fast on the phone. */
+ static void filterRegion(File sourceFile,File regionalFile,double south,double north,double west,double east,long maxExpanded)throws IOException{
   Set<String> stopIds=new HashSet<>(),tripIds=new HashSet<>(),routeIds=new HashSet<>(),services=new HashSet<>(),shapes=new HashSet<>();
   try(ZipFile source=new ZipFile(sourceFile);ZipOutputStream output=new ZipOutputStream(new FileOutputStream(regionalFile))){
    long expanded=0;Enumeration<? extends ZipEntry> entries=source.entries();int count=0;
    while(entries.hasMoreElements()){
     ZipEntry entry=entries.nextElement();long size=entry.getSize();
-    if(++count>80||size<0||(expanded+=size)>400000000)throw new IOException("Renfe GTFS archive limits");
+    if(++count>120||size<0||(expanded+=size)>maxExpanded)throw new IOException("GTFS archive limits");
    }
-   for(String required:new String[]{"stops.txt","stop_times.txt","trips.txt","routes.txt"})if(source.getEntry(required)==null)throw new IOException("Renfe GTFS missing "+required);
+   for(String required:new String[]{"stops.txt","stop_times.txt","trips.txt","routes.txt"})if(source.getEntry(required)==null)throw new IOException("GTFS missing "+required);
+   copyFiltered(source,output,"agency",r->true);
+   copyFiltered(source,output,"feed_info",r->true);
    copyFiltered(source,output,"stops",r->{
-    boolean keep=inRenfeRegion(r.g("stop_lat"),r.g("stop_lon"));
+    boolean keep=inBox(r.g("stop_lat"),r.g("stop_lon"),south,north,west,east);
     if(keep)stopIds.add(r.g("stop_id"));return keep;
    });
    copyFiltered(source,output,"stop_times",r->{
@@ -180,9 +183,40 @@ class Network {
    copyFiltered(source,output,"routes",r->routeIds.contains(r.g("route_id")));
    copyFiltered(source,output,"calendar",r->services.contains(r.g("service_id")));
    copyFiltered(source,output,"calendar_dates",r->services.contains(r.g("service_id")));
-   copyFiltered(source,output,"shapes",r->shapes.contains(r.g("shape_id"))&&inRenfeRegion(r.g("shape_pt_lat"),r.g("shape_pt_lon")));
+   copyFiltered(source,output,"shapes",r->shapes.contains(r.g("shape_id"))&&inBox(r.g("shape_pt_lat"),r.g("shape_pt_lon"),south,north,west,east));
+   copyFiltered(source,output,"transfers",r->stopIds.contains(r.g("from_stop_id"))&&stopIds.contains(r.g("to_stop_id")));
   }
-  if(stopIds.isEmpty()||tripIds.isEmpty())throw new IOException("No Cercanías Renfe service in the Valencia region");
+  if(stopIds.isEmpty()||tripIds.isEmpty())throw new IOException("No GTFS service in the selected area");
+ }
+ static void filterRenfe(File sourceFile,File regionalFile)throws IOException{
+  filterRegion(sourceFile,regionalFile,37.7,40.9,-1.8,0.8,400000000L);
+ }
+ /** Download a public GTFS ZIP with a hard size limit. */
+ static String fetchTo(String url,File target)throws IOException{
+  String modified="";int redirects=0;
+  while(true){
+   HttpURLConnection h=(HttpURLConnection)new URL(url).openConnection();h.setUseCaches(false);
+   h.setConnectTimeout(15000);h.setReadTimeout(45000);h.setInstanceFollowRedirects(false);
+   h.setRequestProperty("User-Agent","MouVLC/2.0 (Android; https://github.com/KoalaSan/MouVLC)");
+   try{
+    int code=h.getResponseCode();
+    if(code==301||code==302||code==303||code==307||code==308){
+     String next=h.getHeaderField("Location");h.disconnect();
+     if(next==null||++redirects>4)throw new IOException("Too many redirects");
+     url=new URL(new URL(url),next).toString();continue;
+    }
+    if(code!=200)throw new IOException("HTTP "+code);
+    modified=h.getHeaderField("Last-Modified")==null?"":h.getHeaderField("Last-Modified");
+    File part=new File(target+".part");
+    try(InputStream in=h.getInputStream();FileOutputStream out=new FileOutputStream(part)){
+     byte[] buf=new byte[32768];int n,total=0;
+     while((n=in.read(buf))!=-1){if((total+=n)>45000000)throw new IOException("GTFS too large");out.write(buf,0,n);}
+    }
+    if(part.length()<100)throw new IOException("Empty GTFS");
+    Files.move(part.toPath(),target.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+    return modified;
+   }finally{h.disconnect();}
+  }
  }
  static Network fetch(File target,int p)throws Exception{
   HttpURLConnection h=(HttpURLConnection)new URL(URLS[p]).openConnection();h.setUseCaches(false);h.setConnectTimeout(15000);h.setReadTimeout(30000);h.setInstanceFollowRedirects(false);

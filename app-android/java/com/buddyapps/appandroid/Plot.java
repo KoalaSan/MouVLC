@@ -27,7 +27,7 @@ class Plot extends View {
  Stop selected;
  String line="";
  double cx=mx(-.376),cy=my(39.47),zoom=13;
- boolean moving;
+ boolean moving,aerial; final Paint photo=new Paint(Paint.FILTER_BITMAP_FLAG);
  final Runnable settle=()->{moving=false;invalidate();};
  double world(){return 256*u*Math.pow(2,zoom);}
  float x(double v){return (float)((v-cx)*world()+getWidth()/2);}
@@ -46,7 +46,7 @@ class Plot extends View {
   invalidate();
  }
  void change(double n,float fx,float fy){
-  double old=world();zoom=Math.max(8,Math.min(18,n));
+  double old=world();zoom=Math.max(4,Math.min(19,n));
   cx+=(fx-getWidth()/2)*(1/old-1/world());cy+=(fy-getHeight()/2)*(1/old-1/world());
   invalidate();
  }
@@ -60,7 +60,7 @@ class Plot extends View {
    public boolean onScale(ScaleGestureDetector d){change(zoom+Math.log(d.getScaleFactor())/Math.log(2),d.getFocusX(),d.getFocusY());return true;}});
   drag=new GestureDetector(a,new GestureDetector.SimpleOnGestureListener(){
    public boolean onDown(MotionEvent e){return true;} public void onLongPress(MotionEvent e){hold(e.getX(),e.getY());}
-   public boolean onScroll(MotionEvent a,MotionEvent b,float dx,float dy){if(!scale.isInProgress()){cx+=dx/world();cy+=dy/world();invalidate();}return true;}
+   public boolean onScroll(MotionEvent a,MotionEvent b,float dx,float dy){if(!scale.isInProgress()){cx=Math.max(0,Math.min(1,cx+dx/world()));cy=Math.max(0,Math.min(1,cy+dy/world()));invalidate();}return true;}
    public boolean onDoubleTap(MotionEvent e){change(zoom+1,e.getX(),e.getY());return true;}
    public boolean onSingleTapConfirmed(MotionEvent e){Stop match=null;double best=24*u;for(Stop s:stops){double d=Math.hypot(px(s)-e.getX(),py(s)-e.getY());if(d<best){best=d;match=s;}}if(match!=null){selected=match;invalidate();select.accept(match);}return true;}
   });
@@ -77,22 +77,27 @@ class Plot extends View {
     if(!visible.contains(key))return;
     synchronized(Plot.class){if(HttpResponseCache.getInstalled()==null)HttpResponseCache.install(dir,48L*1024*1024);}
     String[] parts=key.split("/");
-    HttpURLConnection h=(HttpURLConnection)new URL("https://tile.openstreetmap.org/"+parts[0]+"/"+parts[1]+"/"+parts[2]+".png").openConnection();
+    HttpURLConnection h=(HttpURLConnection)new URL(parts.length==4?"https://www.ign.es/wmts/pnoa-ma?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=OI.OrthoimageCoverage&STYLE=default&TILEMATRIXSET=GoogleMapsCompatible&TILEMATRIX="+parts[0]+"&TILECOL="+parts[1]+"&TILEROW="+parts[2]+"&FORMAT=image/jpeg":"https://tile.openstreetmap.org/"+parts[0]+"/"+parts[1]+"/"+parts[2]+".png").openConnection();
     h.setRequestProperty("User-Agent","MouVLC/2.0 (Android; com.buddyapps.appandroid; Valencia transit map)");
     h.setConnectTimeout(6000);h.setReadTimeout(8000);
     try(InputStream in=h.getInputStream()){Bitmap b=BitmapFactory.decodeStream(in);if(b==null)throw new IOException();tiles.put(key,b);}finally{h.disconnect();}
    }catch(Exception e){error=true;}
-   finally{boolean fail=error;post(()->{pending.remove(key);if(fail)failed.add(key);invalidate();});}
+   finally{boolean fail=error;post(()->{pending.remove(key);if(fail){if(failed.size()>160)failed.clear();failed.add(key);postDelayed(()->{if(failed.remove(key)&&visible.contains(key))invalidate();},60000);}invalidate();});}
   });
  }
  void streets(Canvas c){
+  if(localOnly){visible=Collections.emptySet();localMap(c);}
+  else tiles(c);
+  if(preview!=null)drawBoundary(c,preview,true);
+ }
+ void tiles(Canvas c){
   int z=(int)Math.round(zoom),n=1<<z;double w=world();
   Set<String> keys=new LinkedHashSet<>();boolean offline=false;int loaded=0;
   for(int i=(int)((cx-getWidth()/2/w)*n);i<=Math.floor((cx+getWidth()/2/w)*n);i++)
    for(int j=(int)((cy-getHeight()/2/w)*n);j<=Math.floor((cy+getHeight()/2/w)*n);j++){
     if(i<0||j<0||i>=n||j>=n)continue;
-    String key=z+"/"+i+"/"+j;keys.add(key);Bitmap b=tiles.get(key);
-    if(b!=null){loaded++;c.drawBitmap(b,null,new RectF(x(i/(double)n),y(j/(double)n),x((i+1.)/n)+1,y((j+1.)/n)+1),base);}
+    String key=z+"/"+i+"/"+j+(aerial?"/ign":"");keys.add(key);Bitmap b=tiles.get(key);
+    if(b!=null){loaded++;c.drawBitmap(b,null,new RectF(x(i/(double)n),y(j/(double)n),x((i+1.)/n)+1,y((j+1.)/n)+1),aerial?photo:base);}
     else if(failed.contains(key))offline=true;
    }
   visible=keys;if(!moving)for(String k:keys)if(tiles.get(k)==null&&!failed.contains(k))request(k);
@@ -100,51 +105,81 @@ class Plot extends View {
   if(!moving&&!keys.isEmpty()&&loaded*2<keys.size()&&Guide.roads!=null){localFallback=true;localDrawn=drawOfflineRoads(c,Guide.roads);}
   if(localFallback||offline){
    pen.setColor(host.ink);
-   c.drawText(localFallback?(localDrawn?"Callejero local · cobertura parcial":"Mapa offline · acerca el zoom (cobertura València)"):"Mapa offline · cobertura parcial",12*u,22*u,pen);
+   c.drawText(localFallback?(localDrawn?"Callejero local · cobertura parcial":"Mapa sin cobertura local"):"Mapa offline · cobertura parcial",12*u,22*u,pen);
   }
  }
  double latitude(double mercatorY){return Math.toDegrees(Math.atan(Math.sinh(Math.PI*(1-2*mercatorY))));}
+ Area preview;
+ boolean localOnly;
+ final Paint textPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+ final Paint halo=new Paint(Paint.ANTI_ALIAS_FLAG);
+ final Path[] network={new Path(),new Path(),new Path(),new Path()};
+ final ArrayList<RectF> nameRects=new ArrayList<>();
+ void drawBoundary(Canvas c,Area area,boolean selection){
+  RectF box=new RectF(x(mx(area.west)),y(my(area.north)),x(mx(area.east)),y(my(area.south)));
+  pen.setStyle(Paint.Style.FILL);pen.setColor(selection?0x26009494:0x08008084);c.drawRect(box,pen);
+  pen.setStyle(Paint.Style.STROKE);pen.setColor(host.dark?0xff61dbd0:0xff007474);pen.setStrokeWidth(2*u);
+  pen.setPathEffect(new DashPathEffect(new float[]{8*u,5*u},0));c.drawRect(box,pen);pen.setPathEffect(null);pen.setStyle(Paint.Style.FILL);
+ }
+ void localMap(Canvas c){
+  boolean drawn=Guide.roads!=null&&drawOfflineRoads(c,Guide.roads);
+  if(Guide.roads!=null&&Guide.roads.area!=null)drawBoundary(c,Guide.roads.area,false);
+  if(!drawn){
+   String label=Guide.roads==null?"Preparando el mapa…":zoom<13?"Acerca el mapa para ver las calles":"Fuera de la zona guardada";
+   pen.setColor(host.ink);pen.setTextSize(13*u);c.drawText(label,Math.max(14*u,getWidth()/2-pen.measureText(label)/2),getHeight()*.45f,pen);pen.setTextSize(12*u);
+  }
+ }
  boolean drawOfflineRoads(Canvas c,Roads roads){
   double west=(cx-getWidth()/2/world())*360-180,east=(cx+getWidth()/2/world())*360-180;
   int left=Math.max(0,(int)Math.floor((west*1e7-roads.gridMinX)/Roads.GRID_STEP)-1);
   int right=Math.min(roads.gridWidth-1,(int)Math.floor((east*1e7-roads.gridMinX)/Roads.GRID_STEP)+1);
   double north=latitude(cy-getHeight()/2/world()),south=latitude(cy+getHeight()/2/world());
-  int northCell=(int)Math.floor((north*1e7-roads.gridMinY)/Roads.GRID_STEP);
-  int southCell=(int)Math.floor((south*1e7-roads.gridMinY)/Roads.GRID_STEP);
-  int top=Math.max(0,Math.min(roads.gridHeight-1,Math.min(northCell,southCell)-1));
-  int bottom=Math.max(0,Math.min(roads.gridHeight-1,Math.max(northCell,southCell)+1));
-  if(zoom<15)return false;
-  long selectedNodes=0;
-  for(int row=top;row<=bottom;row++)for(int col=left;col<=right;col++)selectedNodes+=roads.nodeCells[row*roads.gridWidth+col].length;
-  if(selectedNodes==0||selectedNodes>60000)return false;
-  c.save();c.clipRect(0,0,getWidth(),getHeight());
-  Set<Integer> namedWays=new HashSet<>();int nameCount=0;
+  int top=Math.max(0,(int)Math.floor((south*1e7-roads.gridMinY)/Roads.GRID_STEP)-1);
+  int bottom=Math.min(roads.gridHeight-1,(int)Math.floor((north*1e7-roads.gridMinY)/Roads.GRID_STEP)+1);
+  if(zoom<12||left>right||top>bottom)return false;
+  boolean dense=zoom<14.2;
+  for(Path p:network)p.rewind();
+  nameRects.clear();Set<String> labelled=new HashSet<>();List<String> names=new ArrayList<>();
+  textPaint.setTextSize((zoom<16?10:12)*u);textPaint.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+  textPaint.setColor(host.dark?0xfff0f7ff:0xff203647);textPaint.setTextAlign(Paint.Align.CENTER);
+  halo.set(textPaint);halo.setStyle(Paint.Style.STROKE);halo.setStrokeJoin(Paint.Join.ROUND);
+  halo.setStrokeWidth(3*u);halo.setColor(host.dark?0xff233549:0xfffcfbfa);
+  boolean drawn=false;
   for(int row=top;row<=bottom;row++)for(int col=left;col<=right;col++){
-   int[] nodes=roads.nodeCells[row*roads.gridWidth+col];
-   for(int node:nodes){
+   for(int node:roads.nodeCells[row*roads.gridWidth+col]){
     float x1=x(mx(roads.lon(node))),y1=y(my(roads.lat(node)));
-    if(x1< -120*u||x1>getWidth()+120*u||y1< -120*u||y1>getHeight()+120*u)continue;
     for(int edge=roads.head[node];edge>=0;edge=roads.next[edge]){
-     int target=roads.to[edge],way=roads.way[edge];
+     int target=roads.to[edge],way=roads.way[edge],speed=roads.speed[way]&255;
+     int kind=(roads.mask[edge]&3)==0?0:speed<30?1:speed<60?2:3;
+     if((dense&&kind==0)||(zoom<13&&kind<2))continue;
      float x2=x(mx(roads.lon(target))),y2=y(my(roads.lat(target)));
      if(Math.max(x1,x2)<0||Math.min(x1,x2)>getWidth()||Math.max(y1,y2)<0||Math.min(y1,y2)>getHeight())continue;
-     boolean major=(roads.speed[way]&255)>=34;
-     pen.setColor(host.dark?(major?0xff8598a6:0xff526571):(major?0xff8b9aa4:0xffb3bec5));
-     pen.setAlpha(major?220:180);pen.setStrokeWidth(u*(major?2.4f:1.1f));pen.setStyle(Paint.Style.STROKE);
-     c.drawLine(x1,y1,x2,y2,pen);
-     if(nameCount<18&&zoom>=15&&!roads.names[way].isEmpty()&&namedWays.add(way)&&(major||zoom>=16)){
-      String name=android.text.TextUtils.ellipsize(roads.names[way],new android.text.TextPaint(pen),80*u,android.text.TextUtils.TruncateAt.END).toString();
-      float tx=(x1+x2)/2,ty=(y1+y2)/2;
-      if(tx>8*u&&tx<getWidth()-100*u&&ty>22*u&&ty<getHeight()-24*u){
-       pen.setStyle(Paint.Style.FILL);pen.setAlpha(210);pen.setColor(host.dark?0xff263642:0xfff5f7f8);
-       float tw=pen.measureText(name);c.drawRoundRect(tx-tw/2-3*u,ty-10*u,tx+tw/2+3*u,ty+3*u,3*u,3*u,pen);
-       pen.setAlpha(255);pen.setColor(host.dark?0xffe0e8ed:0xff41515b);pen.setTextSize(9*u);c.drawText(name,tx-tw/2,ty,pen);nameCount++;pen.setTextSize(12*u);
-      }
-     }
+     network[kind].moveTo(x1,y1);network[kind].lineTo(x2,y2);drawn=true;
+     if(moving||names.size()>=24||kind<2&&zoom<15)continue;
+     String name=roads.names[way];
+     if(name.isEmpty()||labelled.contains(name))continue;
+     float half=textPaint.measureText(name)/2+6*u;if(half>getWidth()*.30)continue;
+     float tx=(x1+x2)/2,ty=(y1+y2)/2;
+     if(tx<half||tx>getWidth()-half||ty<16*u||ty>getHeight()-16*u)continue;
+     RectF candidate=new RectF(tx-half,ty-12*u,tx+half,ty+12*u);
+     boolean overlaps=false;for(RectF r:nameRects)if(RectF.intersects(r,candidate)){overlaps=true;break;}
+     if(!overlaps){labelled.add(name);names.add(name);nameRects.add(candidate);}
     }
    }
   }
-  pen.setStyle(Paint.Style.FILL);pen.setAlpha(255);c.restore();return true;
+  pen.setStyle(Paint.Style.STROKE);
+  int[] colors=host.dark?new int[]{0xff627981,0xff556a80,0xff8fabc2,0xffffb377}:new int[]{0xff8abbb0,0xffffffff,0xffffeca6,0xfff8be74};
+  for(int i=0;i<4;i++){
+   float w=u*(i==0?1.2f:i==1?2.3f:i==2?3.5f:5f)*(zoom>=17?2:zoom<14?.6f:1f);
+   if(i>0){pen.setColor(host.dark?0xff132c42:0xffbdcbd5);pen.setStrokeWidth(w+1.4f*u);c.drawPath(network[i],pen);}
+   pen.setColor(colors[i]);pen.setStrokeWidth(w);c.drawPath(network[i],pen);
+  }
+  pen.setStyle(Paint.Style.FILL);pen.setAlpha(255);
+  for(int i=0;i<names.size();i++){
+   RectF r=nameRects.get(i);String s=names.get(i);
+   c.drawText(s,r.centerX(),r.centerY()+4*u,halo);c.drawText(s,r.centerX(),r.centerY()+4*u,textPaint);
+  }
+  return drawn;
  }
  void route(Canvas c,Trace path){
   if(path.line==null||!line.isEmpty()&&!line.equals(path.line))return;

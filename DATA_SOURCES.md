@@ -7,3 +7,22 @@
 - Catálogos estudiados sin integrar: https://opendata.vlci.valencia.es/dataset/parkings y https://dadesobertes.gva.es/es/dataset/tra-hyr-atmv-horaris-i-rutes . Las plazas disponibles y la cobertura interurbana adicional están pendientes de validar.
 - Photon geocoding. https://photon.komoot.io/ , servicio comunitario de Komoot/OpenStreetMap, uso ocasional según sus condiciones. Consulta manual, solo tras aceptar; el texto de búsqueda y la IP llegan al servicio. La consulta no incluye la ubicación del teléfono. Resultados limitados al área de cobertura de MouVLC.
 - Privacidad y caché. MouVLC no incorpora analítica ni seguimiento publicitario. Horarios GTFS se guardan bajo `files/feed*.zip`; la ubicación solo se usa localmente para rutas y navegación. Las teselas visibles usan caché HTTP temporal respetando cabeceras; no hay descarga offline por zonas desde el servidor de teselas OSM.
+
+Direcciones INSPIRE © Dirección General del Catastro (Ministerio de Hacienda), autora y propietaria. https://www.catastro.hacienda.gob.es/INSPIRE/Addresses/46/ES.SDGC.AD.atom_46.xml — uso gratuito con atribución. Extracción de entradas y transformación EPSG 25830 mediante tools/addresses.py (utm). Burjassot, València, Mislata, Godella, Rocafort y Paterna. Cobertura parcial.
+
+Beta 15 · CartoCiudad © IGN en https://www.cartociudad.es/geocoder/api/geocoder/candidates sustituye a Photon. Información de uso en https://www.cartociudad.es/web/portal/faq. Cobertura española de direcciones bajo demanda, sin ampliar la red de navegación.
+Beta 16 · Ortofotos PNOA © IGN https://www.ign.es/wmts/pnoa-ma . Contornos parciales de población CartoCiudad © IGN. Rutas OSRM FOSSGIS © OpenStreetMap contributors ODbL https://routing.openstreetmap.de/about.html . Uso interactivo ocasional, sin garantía.
+
+Beta 17 · Transitous MOTIS v5 https://transitous.org/api/ y https://transitous.org/sources/ para pruebas ligeras no comerciales. Antes de distribución o uso sostenido requiere publicación del código con licencia abierta, revisión de condiciones de fuentes y coordinación según volumen. Cobertura dependiente de los feeds. No garantiza transbordos ni disponibilidad de billetes. Fotos cercanas de Wikimedia Commons con autor y licencia por archivo. https://commons.wikimedia.org/
+
+Beta 20 · Catálogo en `Catalog.java` de feeds GTFS oficiales con respuesta HTTP 200 comprobada el 27-12-2026, sin credenciales:
+- Renfe Cercanías `https://ssl.renfe.com/ftransit/Fichero_CER_FOMENTO/fomento_transit.zip` (15,6 MB, CC BY 4.0). El usuario elige centro y ventana (±0,25°, ±0,5° o ±1°); se guarda solo el recorte validado en `files/renfe/`, no el archivo nacional.
+- EMT València `https://opendata.vlci.valencia.es/dataset/ab058cf8-ad3e-4d9c-ac89-0c6367ecf351/resource/c81b69e6-c082-44dc-acc6-66fc417b4e66/download/google_transit.zip` (16,6 MB).
+- EMT Málaga `https://gtfs.emtmalaga.es/GTFS/google_transit.zip` (7,4 MB).
+- AMB Barcelona `https://www.ambmobilitat.cat/OpenData/google_transit.zip` (8,1 MB).
+- CRTM Madrid `https://www.arcgis.com/sharing/rest/content/items/357e63c2904f43aeb5d8a267a64346d8/data` (9,3 MB).
+- Metro Bilbao `https://ctb-gtfs.s3.eu-south-2.amazonaws.com/metrobilbao.zip` (1,9 MB).
+- Metro Sevilla `https://metro-sevilla.es/google-transit/google_transit.zip` (18 KB).
+- Buses Compostela `https://buses-compostela.github.io/gtfs.zip` (1,0 MB).
+- GV Interbus `https://gvinterbus.gva.es/estatico/gtfs.zip` (17,7 MB).
+Todos los horarios son programados; no se muestran posiciones de vehículos. Cada operador conserva su licencia y atribución; no se redistribuyen los ZIP originales.

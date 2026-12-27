@@ -4,6 +4,20 @@ import static com.buddyapps.appandroid.Roads.*;
 class RoadTest{
  public static void main(String[] args)throws Exception{
  Roads roads=new Roads(new FileInputStream("app-android/assets/valencia.bin"));
+ assert streetOnly("Bétera, 11").equals("Bétera");
+ assert streetOnly("Bétera 11B").equals("Bétera");
+ assert !roads.search(streetOnly("Bétera 11"),39.47,-.38).isEmpty();
+ roads.loadDoors(new FileInputStream("app-android/assets/portales.tsv"));
+ for(String q:new String[]{"calle Bétera 11 Burjassot","calle Bétera 11 burjas","C. Betera, 11, Burjassot","Carrer de Bétera 11 Burjasot"}){
+  java.util.List<Place> hits=roads.portals(q,39.47,-.38);
+  assert hits.size()==1 && hits.get(0).name.contains("11 · Burjassot") && roads.near(hits.get(0),WALK)>=0;
+ }
+ assert roads.portals("Calle Bétera 9999 Burjassot",39.47,-.38).isEmpty();
+ assert !matchesAddress("Calle Triana 11 Las Palmas",10,"Las Palmas de Gran Canaria");
+ assert !matchesAddress("Gran Via 11 Bilbao",11,"Avià");
+ assert matchesAddress("Alcalá 11 Madrid",11,"Madrid");
+ assert !roads.inRegion(new Place(40.4176,-3.701,"Madrid"));
+ System.out.println("Portales OK");
  boolean[] indexed=new boolean[roads.y.length];int indexedCount=0;
  for(int cell=0;cell<roads.nodeCells.length;cell++)for(int node:roads.nodeCells[cell]){
   assert node>=0&&node<roads.y.length&&!indexed[node];indexed[node]=true;indexedCount++;

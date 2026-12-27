@@ -85,7 +85,7 @@ public class Guide extends Service implements LocationListener {
   Route r=route;
   if(!track.update(r,l.getLatitude(),l.getLongitude(),l.getAccuracy(),now)){
    quiet();update("Fuera de la ruta · Verificando GPS");
-   if(track.misses>=4&&roads!=null&&end!=null){
+   if(r.online&&track.misses>=4){update("Fuera de ruta · Vuelve a planificar");return;}if(track.misses>=4&&roads!=null&&end!=null){
     rerouting=true;update("Recalculando…");
     Place origin=new Place(l.getLatitude(),l.getLongitude(),"GPS"),target=end;
     work.execute(()->{Route replacement=roads.route(origin,target,r.mode,avoid,shortest);timer.post(()->{

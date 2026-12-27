@@ -107,3 +107,16 @@ Pendiente comprobar GPS físico, permisos, voz, notificación, bloqueo, GPS en t
 - `sh test.sh`: las 3 pruebas GTFS pasaron.
 - `sh build.sh`: APK beta 12 compilada y firmada, versionCode 16, API 26–36.
 - SHA-256 APK: `d7a7b0876f10d671079e7469dc8cf12d00e47c318a24325e46a1d29f6571bba7`.
+Beta 13 · check.sh y test.sh correctos. Bétera 11 devuelve coincidencias de calle. GPS y UI pendientes en dispositivo.
+Beta 14 · Cuatro variantes de dirección y número inexistente, conexión peatonal, check.sh y test.sh. Pendiente inspección visual en teléfono.
+Beta 15 · Servicio CartoCiudad probado con Madrid, Barcelona, Las Palmas y Bilbao. Puede proponer otros números o localidades. Pruebas Java de clasificación y cobertura. Pendiente prueba visual Android.
+Beta 16 · Respuestas reales OSRM con dos opciones para cada prueba de coche (València a Málaga), bicicleta y peatón (Madrid). WMTS JPEG y geometría de población de Málaga comprobados. Regresión local check.sh y test.sh. Sin prueba en pantalla de esta versión.
+Beta 17 · check.sh y test.sh OK. JourneyTest con org.json 20250517 solo en JVM, respuestas OSRM full.json y MOTIS trans.json en build. Dos recorridos completos reproducidos por puntos, cuatro itinerarios decodificados. Miniatura JPEG comprobada. Firma Android verificada. Sin prueba de interfaz, voz o GPS físico de esta versión.
+Beta 18 · Tres itinerarios por par Bilbao–Santander, Madrid–Toledo y Santa Cruz de Tenerife–La Laguna. Nueve geometrías y zonas horarias comprobadas en JVM. Regresión rutas y GTFS correcta. APK firmada. Pendiente validación física.
+Beta 20 · 27-12-2026
+- `sh test.sh`: 3 pruebas unitarias GTFS y comprobación de feeds locales (Metrovalencia 143 paradas / 11.904 viajes; MetroBus 1.142 / 10.966) superadas.
+- `sh check.sh`: portales, índice espacial de 333.096 nodos y rutas reproducibles superados; 637 prohibiciones directas comprobadas.
+- `JourneyTest` y `AreaTest`: dos recorridos OSRM y seis itinerarios MOTIS; Madrid con descarga, rutas en cuatro modos y recuperación ante descargas dañadas.
+- `CatalogTest` con datos reales: Renfe recortada a Madrid (76 paradas, 32.668 viajes, 3,5 MB) y EMT Málaga (1.115 paradas, 31.018 viajes, 44 líneas, 7,7 MB); consulta Sol → Chamartín resuelta con la línea C4a; identificación de ventanas Renfe por coordenadas correcta.
+- `sh build.sh` / build-apk.sh: APK firmada, versionCode 24, API 26–36, certificado SHA-256 `5477ead4ffc23aa6f53d79633910a25e7eff42be76eb9bbf14f9f5ee54f5ee93`, SHA-256 APK `7dbc29c7224cadc651c880f394364508de647d7d011d023bd6f225fd3cf7a8f1`.
+- Pendiente comprobar la interfaz nueva y los permisos en el teléfono.

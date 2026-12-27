@@ -56,3 +56,12 @@
 # MouVLC 2.0 beta 12
 - Limita la visualización vectorial offline a zoom de calle y a un máximo de 60.000 nodos visibles, evitando renderizar la red completa en cada frame.
 - Indica al usuario cuándo debe acercar el zoom o cuando la vista está fuera de la cobertura OSM local.
+Beta 13 · Búsqueda de calle sin portal, distancia al centro del mapa y consulta online opcional con control de respuestas tardías.
+Beta 14 · Buscador superior adaptable y 58.744 registros de entrada catastral sin conexión.
+Beta 15 · Consulta nacional, pin de destino, ficha con acceso directo a guardar y compartir, aviso de cobertura y alternativas.
+Beta 16 · Capa PNOA, ciudades con perímetro simplificado, origen y destino, categorías, alternativas nacionales en vista previa.
+
+Beta 17 · Transporte interurbano experimental. Alternativas en el mapa, horas peninsulares, selección de salida, tren con enlaces, detalle de tramos y ordenación. Comparación temporal en memoria. Guía GPS sobre geometría OSRM completa. Galería de fotos cercanas con créditos.
+Beta 18 · Hora de Canarias en viajes con origen en las islas. Red nacional opcional también dentro del área de València desde el panel ampliado.
+Beta 19 · Fondo vectorial offline con índice espacial y descarga de zonas; catálogo de localidades; integración de transporte y alternativas en el mapa.
+Beta 20 · Horarios oficiales descargables por zona: catálogo de 9 redes GTFS públicas verificadas (Cercanías Renfe nacional, EMT València, EMT Málaga, AMB Barcelona, CRTM Madrid, Metro Bilbao, Metro Sevilla, Buses Compostela, GV Interbus) con recorte geográfico, validación transaccional y conservación de la red anterior ante errores. El perfil Tren usa automáticamente la ventana de Renfe guardada que cubra origen y destino. Recorridos de catálogo disponibles como cuarta red sin salir del mapa.

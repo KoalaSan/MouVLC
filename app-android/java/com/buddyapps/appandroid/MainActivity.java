@@ -43,17 +43,19 @@ public class MainActivity extends Activity {
   Locale locale="ca".equals(language)?new Locale("ca","ES"):"en".equals(language)?Locale.UK:new Locale("es","ES");
   cfg.setLocale(locale);super.attachBaseContext(base.createConfigurationContext(cfg));
  }
- protected void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("local",0);p=Math.max(0,Math.min(2,prefs.getInt("provider",0)));explore=new Explore(this);tab=5;render();}
- final java.lang.ref.SoftReference<Network>[] cache=new java.lang.ref.SoftReference[3];
+ protected void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("local",0);p=Math.max(0,Math.min(3,prefs.getInt("provider",0)));explore=new Explore(this);tab=5;render();}
+ final java.lang.ref.SoftReference<Network>[] cache=new java.lang.ref.SoftReference[4];
+  String[] names(){return new String[]{Network.names[0],Network.names[1],Network.names[2],prefs.getString("customName","Red descargada")};}
  void load(boolean refresh){
   if(busy)return;busy=true;error="";render();File f=file();int provider=p;
   Network cached=refresh||cache[p]==null?null:cache[p].get();
   new Thread(()->{
-   try{Network n=cached!=null?cached:refresh||!f.exists()?fetch(f,provider):new Network(f);
+   try{if(provider==3&&!f.exists())throw new IOException("Descarga una red en Mapas → Horarios");
+     Network n=cached!=null?cached:refresh||!f.exists()?fetch(f,provider):new Network(f);
     runOnUiThread(()->{if(isDestroyed())return;detail=null;cache[provider]=new java.lang.ref.SoftReference<>(n);net=n;from=n.stops.get(prefs.getString(key("from"),""));to=n.stops.get(prefs.getString(key("to"),""));
      pin=null;if(from==null&&p==0)for(Stop s:n.stops.values()){if(s.name.equals("Aeroport"))from=s;if(s.name.equals("Xàtiva"))to=s;}
      busy=false;render();});
-   }catch(Exception e){runOnUiThread(()->{busy=false;error="No se pudo cargar la red. Comprueba la conexión."+(net!=null?" Se conserva la copia anterior.":"");render();});}
+   }catch(Exception e){runOnUiThread(()->{busy=false;error=e instanceof IOException&&e.getMessage()!=null&&!e.getMessage().startsWith("HTTP")?e.getMessage():"No se pudo cargar la red. Comprueba la conexión."+(net!=null?" Se conserva la copia anterior.":"");render();});}
   }).start();
  }
  void save(){if(to==null){before=false;change=false;}pin=null;prefs.edit().putString(key("from"),from==null?"":from.id).putString(key("to"),to==null?"":to.id).apply();limit=12;render();}
@@ -68,10 +70,10 @@ public class MainActivity extends Activity {
   getWindow().getDecorView().setSystemUiVisibility(dark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
   ScrollView sc=new ScrollView(this);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));body=box(false);body.setGravity(Gravity.TOP);body.setPadding(dp(16),dp(5),dp(16),dp(12));sc.addView(body);
   LinearLayout header=row();TextView logo=label(header," MouVLC",20,true);Drawable mark=getDrawable(R.drawable.mv_logo);mark.setBounds(0,0,dp(34),dp(34));logo.setCompoundDrawables(mark,null,null,null);logo.setTextSize(23);logo.setBackground(shape(0xff103450,14));logo.setTextColor(Color.WHITE);logo.setText(" Mapa");logo.setOnClickListener(v->go(5));
-  button(header,names[p]+" ▾",0,()->{if(!busy)new AlertDialog.Builder(this).setItems(names,(d,i)->{if(p!=i){p=i;prefs.edit().putInt("provider",p).apply();pin=from=to=null;before=change=false;net=null;tab=0;detail=null;load(false);}}).show();});
+  button(header,names()[p]+" ▾",0,()->{if(!busy)new AlertDialog.Builder(this).setItems(names(),(d,i)->{if(p!=i){p=i;prefs.edit().putInt("provider",p).apply();pin=from=to=null;before=change=false;net=null;tab=0;detail=null;load(false);}}).show();});
   if(tab==0&&detail==null){ImageView art=new ImageView(this);art.setImageResource(R.drawable.valencia);art.setScaleType(ImageView.ScaleType.CENTER_CROP);art.setBackground(shape(card,22));art.setClipToOutline(true);add(body,art);art.getLayoutParams().height=dp(getResources().getConfiguration().screenHeightDp<720?88:120);}
   if(!error.isEmpty()){label(body,error,15,false);button(body,getString(R.string.mv_retry),0,()->load(true));}
-  if(busy){add(body,new ProgressBar(this));label(body,"Preparando horarios de "+names[p]+"…",16,false);}
+  if(busy){add(body,new ProgressBar(this));label(body,"Preparando horarios de "+names()[p]+"…",16,false);}
   else if(tab==4)more();
   else if(net!=null&&detail!=null)journey();
   else if(net!=null){
@@ -97,7 +99,7 @@ public class MainActivity extends Activity {
   button(shortcuts,"Valenbisi",R.drawable.mv_bici,()->Bikes.show(this));
   if(from==null){
    label(body,"Encuentra tu parada",23,true);
-   label(body,"Busca por nombre o código entre "+net.stops.size()+" paradas de "+names[p]+". También puedes elegirla en el mapa.",16,false);
+   label(body,"Busca por nombre o código entre "+net.stops.size()+" paradas de "+names()[p]+". También puedes elegirla en el mapa.",16,false);
    primary(button(body,"Elegir en el mapa",0,()->go(1)));
    for(Stop s:net.stops.values())if(prefs.getBoolean(key("fav"+s.id),false))button(body,s.name,R.drawable.mv_favoritos,()->{from=s;save();});
    return;
@@ -164,7 +166,7 @@ public class MainActivity extends Activity {
  void favorites(){
   label(body,getString(R.string.mv_favorites),26,true);int n=0;
   for(Stop s:net.stops.values())if(prefs.getBoolean(key("fav"+s.id),false)){n++;label(body,s.toString(),18,true);LinearLayout l=row();button(l,"Desde",0,()->{from=s;tab=2;save();});button(l,"Hasta",0,()->{to=s;tab=2;save();});star(l,s);}
-  if(n==0){label(body,"Guarda una parada de "+names[p]+" desde el buscador.",16,false);button(body,"Buscar parada",R.drawable.mv_buscar,()->go(2));}
+  if(n==0){label(body,"Guarda una parada de "+names()[p]+" desde el buscador.",16,false);button(body,"Buscar parada",R.drawable.mv_buscar,()->go(2));}
  }
  void open(String url){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){Toast.makeText(this,"No hay navegador disponible",0).show();}}
  void locate(Stop s){open("https://www.openstreetmap.org/?mlat="+s.lat+"&mlon="+s.lon+"#map=17/"+s.lat+"/"+s.lon);}
@@ -218,7 +220,7 @@ public class MainActivity extends Activity {
  void stamp(){if(file().exists())label(body,"Copia local · "+Instant.ofEpochMilli(file().lastModified()).atZone(TZ).format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")),14,false);}
  void more(){
   label(body,"Datos y preferencias",24,true);stamp();if(net!=null)label(body,net.stops.size()+" paradas · "+net.lines.size()+" variantes",16,false);
-  if(!busy)button(body,"Actualizar "+names[p],R.drawable.mv_reloj,()->load(true));
+  if(!busy)button(body,"Actualizar "+names()[p],R.drawable.mv_reloj,()->load(true));
   button(body,"Tema",R.drawable.mv_luna,()->new AlertDialog.Builder(this).setItems(new String[]{"Automático","Claro","Oscuro","AMOLED"},(d,i)->{prefs.edit().putInt("theme",i).apply();render();}).show());
   button(body,"Idioma",R.drawable.mv_mas,()->new AlertDialog.Builder(this).setItems(new String[]{"Español","Valencià","English"},(d,i)->{prefs.edit().putString("language",new String[]{"es","ca","en"}[i]).apply();recreate();}).show());
   button(body,"Valenbisi · disponibilidad",R.drawable.mv_bici,()->Bikes.show(this));
