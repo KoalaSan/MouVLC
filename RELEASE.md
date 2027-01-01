@@ -1,1 +1,6 @@
 Distribución interna manual. Ejecutar verificación de CI, revisar licencias y permisos, probar dispositivos físicos y adjuntar informe, SHA256 y APK verificada. La configuración de CI guarda artefactos sin publicarlos. Configurar firma de publicación fuera del repositorio solo con autorización.
+
+## Canal estable propio
+MouVLC 2.0.0, versionCode 27, paquete es.koalasan.mouvlc; debug separado (.debug). La instalación histórica com.buddyapps.appandroid no se sustituye: conserva la antigua hasta trasladar manualmente los lugares guardados necesarios. No reutilizar la clave de pruebas.
+La release estable v2.0.0 en KoalaSan/MouVLC necesita APK con la firma persistente autorizada, update.json (packageName, versionCode, versionName, apkName, sha256) y SHA256SUMS.txt. El manifiesto se genera con los metadatos de APK real mediante aapt2 y digest del certificado de apksigner. No publicar archivos debug, no sobrescribir tags ni reutilizar códigos. La versión posterior debe incrementar versionCode, y su certificado debe coincidir con el instalado. No existe release estable anterior de este repositorio.
+Desde Avisos y ruta → Actualizaciones o Más → Actualizaciones, consulta el canal estable. La búsqueda automática es silenciosa y desactivable; la descarga y confirmación de Android son explícitas, fuera de la guía activa.

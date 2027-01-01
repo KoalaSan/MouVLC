@@ -5,12 +5,13 @@ android {
  namespace = "com.buddyapps.appandroid"
  compileSdk = 36
  defaultConfig {
-  applicationId = "com.buddyapps.appandroid"
+  applicationId = "es.koalasan.mouvlc"
   minSdk = 26
   targetSdk = 36
   versionCode = releaseInfo.getProperty("versionCode").toInt()
   versionName = releaseInfo.getProperty("versionName")
  }
+ buildTypes { debug { applicationIdSuffix = ".debug"; versionNameSuffix = "-dev" } }
  sourceSets["main"].apply {
   manifest.srcFile("StudioManifest.xml")
   java.srcDirs("java")

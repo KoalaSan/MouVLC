@@ -14,7 +14,9 @@ import java.time.format.DateTimeFormatter;
 import static com.buddyapps.appandroid.Network.*;
 
 public class MainActivity extends Activity {
- Explore explore;
+ Explore explore; SuiteUpdates updates; boolean resumed;
+ protected void onResume(){super.onResume();resumed=true;if(updates!=null)updates.automatic();}
+ protected void onPause(){resumed=false;super.onPause();}
  protected void onDestroy(){if(explore!=null)explore.close();super.onDestroy();}
  public void onRequestPermissionsResult(int code,String[] perms,int[] results){super.onRequestPermissionsResult(code,perms,results);if(code==51)explore.permission();}
  public void onConfigurationChanged(android.content.res.Configuration c){super.onConfigurationChanged(c);if(tab==5)render();}
@@ -43,7 +45,7 @@ public class MainActivity extends Activity {
   Locale locale="ca".equals(language)?new Locale("ca","ES"):"en".equals(language)?Locale.UK:new Locale("es","ES");
   cfg.setLocale(locale);super.attachBaseContext(base.createConfigurationContext(cfg));
  }
- protected void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("local",0);p=Math.max(0,Math.min(3,prefs.getInt("provider",0)));explore=new Explore(this);tab=5;render();}
+ protected void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("local",0);p=Math.max(0,Math.min(3,prefs.getInt("provider",0)));explore=new Explore(this);updates=new SuiteUpdates(this);tab=5;render();}
  final java.lang.ref.SoftReference<Network>[] cache=new java.lang.ref.SoftReference[4];
   String[] names(){return new String[]{Network.names[0],Network.names[1],Network.names[2],prefs.getString("customName","Red descargada")};}
  void load(boolean refresh){
@@ -223,6 +225,7 @@ public class MainActivity extends Activity {
  void more(){
   label(body,"Datos y preferencias",24,true);stamp();if(net!=null)label(body,net.stops.size()+" paradas · "+net.lines.size()+" variantes",16,false);
   if(!busy)button(body,"Actualizar "+names()[p],R.drawable.mv_reloj,()->load(true));
+  button(body,updates.label(),R.drawable.mv_reloj,()->updates.show());
   button(body,"Tema",R.drawable.mv_luna,()->new AlertDialog.Builder(this).setItems(new String[]{"Automático","Claro","Oscuro","AMOLED"},(d,i)->{prefs.edit().putInt("theme",i).apply();render();}).show());
   button(body,"Idioma",R.drawable.mv_mas,()->new AlertDialog.Builder(this).setItems(new String[]{"Español","Valencià","English"},(d,i)->{prefs.edit().putString("language",new String[]{"es","ca","en"}[i]).apply();recreate();}).show());
   button(body,"Valenbisi · disponibilidad",R.drawable.mv_bici,()->Bikes.show(this));

@@ -2,3 +2,5 @@ La ubicación se solicita al usar el botón de centrado o la guía. La guía man
 Beta 15 · Al confirmar la consulta online se transmite el texto y la IP a CartoCiudad (IGN), sin añadir la posición GPS.
 Beta 16 · La capa aérea consulta las teselas visibles del IGN. La vista previa online de rutas transmite origen, destino e IP a FOSSGIS previa confirmación. El proveedor registra la consulta. https://routing.openstreetmap.de/about.html
 Beta 17 · Con autorización en pantalla se envían los puntos y la hora a Transitous o las coordenadas del destino a Commons. Resultados de ruta en memoria temporal. La guía GPS sigue la geometría descargada y no envía posiciones sucesivas para recalcular.
+
+Actualizaciones: la app estable consulta silenciosamente la release de KoalaSan/MouVLC como máximo una vez al día, fuera de la navegación. No envía ubicación, preferencias, historial ni identificadores; GitHub recibe la IP y datos técnicos de la conexión. La descarga e instalación requieren acción explícita. Puedes deshabilitar la consulta automática en Ajustes.

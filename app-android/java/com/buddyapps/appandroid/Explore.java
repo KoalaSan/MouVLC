@@ -936,7 +936,9 @@ class Explore {
   LinearLayout l=a.box(false);ScrollView sc=new ScrollView(a);sc.addView(l);
   for(int i=0;i<(Guide.active?7:keys.length);i++){String k=keys[i];CheckBox c=new CheckBox(a);c.setText(title[i]);c.setChecked(prefs.getBoolean(k,i<5));c.setOnCheckedChangeListener((v,on)->prefs.edit().putBoolean(k,on).apply());l.addView(c,-1,dp(46));}
   TextView titleView=new TextView(a);titleView.setText("   Volumen de voz y sonido");l.addView(titleView);SeekBar bar=new SeekBar(a);bar.setProgress(prefs.getInt("volume",75));l.addView(bar,-1,dp(46));
-  new AlertDialog.Builder(a).setTitle("Avisos y ruta").setView(sc).setPositiveButton("Listo",null).setOnDismissListener(d->{prefs.edit().putInt("volume",bar.getProgress()).apply();if(!Guide.active&&route!=null)plan();}).show();
+  AlertDialog.Builder builder=new AlertDialog.Builder(a).setTitle("Avisos y ruta").setView(sc).setPositiveButton("Listo",null).setOnDismissListener(d->{prefs.edit().putInt("volume",bar.getProgress()).apply();if(!Guide.active&&route!=null)plan();});
+  if(!Guide.active)builder.setNeutralButton(a.updates.label(),(d,i)->a.updates.show());
+  builder.show();
  }
  void steps(){
   if(route==null)return;List<String> items=new ArrayList<>();for(int i=0;i<route.lat.length;i++)if(route.instructions[i]!=null)items.add(meters(route.dist[i])+"  ·  "+route.instructions[i]);

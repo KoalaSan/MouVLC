@@ -8,20 +8,45 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
-      - run: sh check.sh && python3 -m unittest pruebas.test_gtfs
-      - run: ./gradlew testDebugUnitTest assembleDebug bundleRelease lintDebug
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Prepare Android SDK
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0"
+      - name: Road and update policy tests
+        run: sh check.sh && python3 -m unittest pruebas.test_gtfs
+      - name: Build debug and unsigned production APKs
+        run: ./gradlew --no-daemon testDebugUnitTest assembleDebug assembleRelease bundleRelease lintDebug lintRelease
+      - name: Validate production and test package identities
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          debug="app-android/build/outputs/apk/debug/app-android-debug.apk"
+          release="app-android/build/outputs/apk/release/app-android-release-unsigned.apk"
+          test -s "$debug" && test -s "$release"
+          "$tools/aapt2" dump badging "$debug" > reports/debug-package.txt
+          "$tools/aapt2" dump badging "$release" > reports/production-package.txt
+          grep -F "package: name='es.koalasan.mouvlc.debug'" reports/debug-package.txt
+          grep -F "package: name='es.koalasan.mouvlc'" reports/production-package.txt
+          grep -F "launchable-activity: name='com.buddyapps.appandroid.MainActivity'" reports/production-package.txt
+          "$tools/apksigner" verify --print-certs "$debug" > reports/debug-signature.txt
+          if "$tools/apksigner" verify "$release"; then echo "::error::Release unexpectedly signed"; exit 1; fi
+          sha256sum "$debug" "$release" > reports/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: MouVLC-review
           path: |
             app-android/build/outputs/apk/debug/*.apk
-            app-android/build/outputs/bundle/release/*.aab
             app-android/build/reports/
+            reports/
+          retention-days: 14
