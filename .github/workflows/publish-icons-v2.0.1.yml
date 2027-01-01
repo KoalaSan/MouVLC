@@ -1,0 +1,28 @@
+name: Publish verified MouVLC v2.0.1
+on:
+  push:
+    branches: ['release/icons-v2.0.1']
+    paths: ['.github/workflows/publish-icons-v2.0.1.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch signed build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: KoalaSan/MouVLC
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/KoalaSan/MouVLC/commits/HEAD --jq .sha)" = "f45c8441aba36e50f718eb860deffde3d787700b"
+          test "$(gh release view --json tagName --jq .tagName)" = "v2.0.0"
+          gh run download 53148367225 --name "signed-release-candidate" --dir candidate
+          cp "$(find candidate -name 'MouVLC-2.0.1.apk')" .
+          cp "$(find candidate -name update.json)" .
+          echo 'd80bbea4226c641f54b19680a5455b839acf25e8b7ef6d38747dc947fce247e0  MouVLC-2.0.1.apk' > SHA256SUMS.txt
+          echo 'd05b5977b480a5f1c6a121ea6240a1be8d410abf647e757336834abb3f848b38  update.json' >> SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          gh release create v2.0.1 MouVLC-2.0.1.apk update.json SHA256SUMS.txt --target f45c8441aba36e50f718eb860deffde3d787700b --title 'MouVLC 2.0.1' --notes 'Nuevo icono adaptativo de estilo gótico y variante monocromática para Android 13 y posteriores. Se conserva la firma anterior.'
+          gh release view v2.0.1 --json assets --jq '.assets[].digest' | grep -Fx 'sha256:d80bbea4226c641f54b19680a5455b839acf25e8b7ef6d38747dc947fce247e0'
