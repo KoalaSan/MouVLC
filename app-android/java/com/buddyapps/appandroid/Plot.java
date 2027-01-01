@@ -53,7 +53,7 @@ class Plot extends View {
  Plot(MainActivity a,Stop initial,Consumer<Stop> select){
   super(a);host=a;net=a.net;u=getResources().getDisplayMetrics().density;stops=net==null?Collections.emptyList():net.stops.values();selected=initial;
   if(initial!=null){cx=mx(initial.lon);cy=my(initial.lat);zoom=13;}
-  pen.setTypeface(Typeface.create("sans-serif-medium",0));pen.setTextSize(12*u);pen.setStrokeJoin(Paint.Join.ROUND);pen.setStrokeCap(Paint.Cap.ROUND);
+  pen.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));pen.setTextSize(12*u);pen.setStrokeJoin(Paint.Join.ROUND);pen.setStrokeCap(Paint.Cap.ROUND);
   if(a.dark)base.setColorFilter(new ColorMatrixColorFilter(new float[]{-.36f,-.41f,-.08f,0,233,-.19f,-.55f,-.08f,0,241,-.17f,-.37f,-.24f,0,246,0,0,0,1,0}));
   else base.setAlpha(208);
   scale=new ScaleGestureDetector(a,new ScaleGestureDetector.SimpleOnScaleGestureListener(){

@@ -18,6 +18,6 @@ public final class UpdatePolicyTest {
   check(!UpdatePolicy.sameSigners(new byte[][]{{1}},new byte[][]{{2}}));
   check(!UpdatePolicy.sameSigners(new byte[][]{{1},{1}},new byte[][]{{1},{2}}));
   check(!UpdatePolicy.sameSigners(null,new byte[][]{{1}}));
-  System.out.println("UpdatePolicy: 18 checks OK");
+  System.out.println("UpdatePolicy: all checks OK");
  }
 }

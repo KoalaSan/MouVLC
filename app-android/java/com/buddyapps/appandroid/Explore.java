@@ -977,7 +977,7 @@ class Explore {
   navigation=nav;ArrayList<String> permissions=new ArrayList<>();
   if(!hasLocation()){permissions.add("android.permission.ACCESS_COARSE_LOCATION");permissions.add("android.permission.ACCESS_FINE_LOCATION");}
   else if(nav&&!precise())permissions.add("android.permission.ACCESS_FINE_LOCATION");
-  if(nav&&Build.VERSION.SDK_INT>=33&&a.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)permissions.add("android.permission.POST_NOTIFICATIONS");
+  if(nav&&Build.VERSION.SDK_INT>=33&&a.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=PackageManager.PERMISSION_GRANTED)permissions.add("android.permission.POST_NOTIFICATIONS");
   if(permissions.isEmpty())permission();else a.requestPermissions(permissions.toArray(new String[0]),51);
  }
  void begin(){new AlertDialog.Builder(a).setTitle("Guía GPS · Beta").setMessage("Ruta estimada sin tráfico. Puede faltar información de giros, accesos y límites. Comprueba los puntos en el mapa y respeta las señales. El GPS seguirá activo hasta finalizar la guía.").setPositiveButton("Iniciar",(d,i)->request(true)).setNegativeButton("Cancelar",null).show();}

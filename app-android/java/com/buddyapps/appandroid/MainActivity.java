@@ -23,9 +23,9 @@ public class MainActivity extends Activity {
  SharedPreferences prefs; Network net;Stop from,to;int p,tab,ink,bg,card,blue;boolean busy,before,dark,change;int margin=6;String error="";int appliedTheme=-1;
  ZonedDateTime time;LinearLayout body;Ride detail;int limit=12;
  int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
- LinearLayout box(boolean horizontal){LinearLayout l=new LinearLayout(this);l.setOrientation(horizontal?0:1);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
+ LinearLayout box(boolean horizontal){LinearLayout l=new LinearLayout(this);l.setOrientation(horizontal?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
  GradientDrawable shape(int color,int radius){GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(dp(radius));return g;}
- void add(LinearLayout parent,View v){boolean h=parent.getOrientation()==0;LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(h?0:-1,-2,h?1:0);lp.setMargins(dp(2),dp(4),dp(2),dp(4));parent.addView(v,lp);}
+ void add(LinearLayout parent,View v){boolean h=parent.getOrientation()==LinearLayout.HORIZONTAL;LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(h?0:-1,-2,h?1:0);lp.setMargins(dp(2),dp(4),dp(2),dp(4));parent.addView(v,lp);}
  TextView label(LinearLayout parent,String text,int size,boolean bold){
   TextView v=new TextView(this);v.setText(text);v.setTextColor(ink);v.setTextSize(size);v.setTypeface(Typeface.create(bold?"sans-serif-medium":"sans-serif",Typeface.NORMAL));v.setFontFeatureSettings("tnum");v.setGravity(Gravity.CENTER_VERTICAL);v.setPadding(dp(6),dp(5),dp(6),dp(5));add(parent,v);return v;
  }
@@ -45,7 +45,8 @@ public class MainActivity extends Activity {
   Locale locale="ca".equals(language)?new Locale("ca","ES"):"en".equals(language)?Locale.UK:new Locale("es","ES");
   cfg.setLocale(locale);super.attachBaseContext(base.createConfigurationContext(cfg));
  }
- protected void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("local",0);p=Math.max(0,Math.min(3,prefs.getInt("provider",0)));explore=new Explore(this);updates=new SuiteUpdates(this);tab=5;render();}
+ protected void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("local",0);p=Math.max(0,Math.min(3,prefs.getInt("provider",0)));explore=new Explore(this);updates=new SuiteUpdates(this);tab=5;render();
+  if(android.os.Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,()->{if(!consumeBack()&&!moveTaskToBack(false))finish();});}
  final java.lang.ref.SoftReference<Network>[] cache=new java.lang.ref.SoftReference[4];
   String[] names(){return new String[]{Network.names[0],Network.names[1],Network.names[2],prefs.getString("customName","Red descargada")};}
  void load(boolean refresh){
@@ -62,7 +63,10 @@ public class MainActivity extends Activity {
  }
  void save(){if(to==null){before=false;change=false;}pin=null;prefs.edit().putString(key("from"),from==null?"":from.id).putString(key("to"),to==null?"":to.id).apply();limit=12;render();}
  void go(int i){if(i==0){before=false;change=false;time=null;}tab=i;detail=null;limit=12;render();}
- public void onBackPressed(){if(detail!=null)go(tab);else if(tab!=5)go(5);else if(explore.back())return;else super.onBackPressed();}
+ private boolean consumeBack(){if(detail!=null){go(tab);return true;}if(tab!=5){go(5);return true;}return explore.back();}
+ // Android 13+ uses the native predictive-back dispatcher above, preserving this fallback for API 26–32.
+ @android.annotation.SuppressLint("GestureBackNavigation")
+ public void onBackPressed(){if(!consumeBack())super.onBackPressed();}
  void render(){
   if(isDestroyed())return;
   int theme=prefs.getInt("theme",0);dark=theme>=2||theme==0&&(getResources().getConfiguration().uiMode&48)==32;
@@ -172,7 +176,7 @@ public class MainActivity extends Activity {
   for(Stop s:net.stops.values())if(prefs.getBoolean(key("fav"+s.id),false)){n++;label(body,s.toString(),18,true);LinearLayout l=row();button(l,"Desde",0,()->{from=s;tab=2;save();});button(l,"Hasta",0,()->{to=s;tab=2;save();});star(l,s);}
   if(n==0){label(body,"Guarda una parada de "+names()[p]+" desde el buscador.",16,false);button(body,"Buscar parada",R.drawable.mv_buscar,()->go(2));}
  }
- void open(String url){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){Toast.makeText(this,"No hay navegador disponible",0).show();}}
+ void open(String url){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){Toast.makeText(this,"No hay navegador disponible",Toast.LENGTH_SHORT).show();}}
  void locate(Stop s){open("https://www.openstreetmap.org/?mlat="+s.lat+"&mlon="+s.lon+"#map=17/"+s.lat+"/"+s.lon);}
  void map(){
   LinearLayout bar=row();

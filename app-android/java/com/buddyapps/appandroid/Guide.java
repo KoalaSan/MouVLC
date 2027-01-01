@@ -55,6 +55,7 @@ public class Guide extends Service implements LocationListener {
   if(transitRide!=null){transitIndex=transitRide.i;transitApproach=-1;transitBoarded=false;transitTargetAlerted=false;}
   getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("guide","Guía de viaje",NotificationManager.IMPORTANCE_LOW));
   try{
+   if(checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)!=android.content.pm.PackageManager.PERMISSION_GRANTED){status="Permiso de ubicación precisa necesario";stopSelf();return START_NOT_STICKY;}
    startForeground(23,note());
    gps=getSystemService(LocationManager.class);
    gps.requestLocationUpdates(LocationManager.GPS_PROVIDER,1000,0,this);
