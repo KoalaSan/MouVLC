@@ -47,6 +47,7 @@ jobs:
           name: MouVLC-review
           path: |
             app-android/build/outputs/apk/debug/*.apk
+            app-android/build/outputs/apk/release/*-unsigned.apk
             app-android/build/reports/
             reports/
           retention-days: 14
