@@ -8,9 +8,15 @@ def adb(*args,binary=False):
 assert adb('emu','avd','name').splitlines()[0]=='mouvlc-offline-settings-ci'
 assert adb('shell','settings','get','global','airplane_mode_on')=='1'
 def tree():
- adb('shell','rm','-f','/data/local/tmp/mou-settings.xml')
- adb('shell','uiautomator','dump','/data/local/tmp/mou-settings.xml')
- root=ET.fromstring(adb('shell','cat','/data/local/tmp/mou-settings.xml'))
+ for attempt in range(4):
+  try:
+   adb('shell','rm','-f','/data/local/tmp/mou-settings.xml')
+   adb('shell','uiautomator','dump','/data/local/tmp/mou-settings.xml')
+   root=ET.fromstring(adb('shell','cat','/data/local/tmp/mou-settings.xml'))
+   break
+  except (subprocess.CalledProcessError,ET.ParseError):
+   if attempt==3:raise
+   time.sleep(.8)
  if any(n.get('package')=='android' and n.get('text')=="Pixel Launcher isn't responding" for n in root.iter('node')):
   control=next((x for x in root.iter('node') if x.get('package')=='android' and x.get('text')=='Close app'),None)
   if control is not None:tap(control);return tree()
@@ -29,25 +35,29 @@ def wait(value,exact=False,t=35):
   try:
    n=locate(tree(),value,exact)
    if n is not None:return n
-  except subprocess.CalledProcessError: pass
+  except (subprocess.CalledProcessError,ET.ParseError): pass
   time.sleep(.5)
  raise RuntimeError('Missing UI '+value)
 def scroll(value,limit=25):
  for _ in range(limit):
-  root=tree();n=locate(root,value)
+  try:root=tree()
+  except (subprocess.CalledProcessError,ET.ParseError):continue
+  n=locate(root,value)
   if n is not None:return n
   group=next((x for x in root.iter('node') if x.get('package')==PACKAGE and x.get('scrollable')=='true'),None)
-  assert group is not None
+  if group is None:time.sleep(.4);continue
   x1,y1,x2,y2=map(int,re.findall(r'\d+',group.get('bounds','')));mid=(y1+y2)//2;distance=max(150,(y2-y1)//4)
   adb('shell','input','swipe',str((x1+x2)//2),str(mid+distance//2),str((x1+x2)//2),str(mid-distance//2),'650');time.sleep(.4)
  raise RuntimeError('Missing setting '+value)
 def snap(name):Path('settings-qa/'+name+'.png').write_bytes(adb('exec-out','screencap','-p',binary=True))
+def timetable_menu():
+ tap(wait('Más',True));tap(wait('Buscar en el menú'));adb('shell','input','text','Horarios');tap(wait('Horarios oficiales sin conexión'))
 def settings():
  tap(wait('Más',True));tap(wait('Ajustes',True));wait('Personaliza MouVLC')
 try:
  wait('Bienvenido a MouVLC');snap('welcome');tap(wait('Más tarde',True))
- tap(wait('Más',True));tap(scroll('Horarios oficiales sin conexión'));tap(wait('Importar ZIP GTFS autorizado'));wait('Elige sólo un ZIP');tap(wait('Cancelar',True));wait('Más',True)
- tap(wait('Más',True));tap(scroll('Horarios oficiales sin conexión'));wait('Importar ZIP GTFS autorizado');assert scroll('Solo importar') is not None;snap('gtfs-gate');adb('shell','input','keyevent','KEYCODE_BACK');wait('Más',True)
+ timetable_menu();tap(wait('Importar ZIP GTFS autorizado'));wait('Elige sólo un ZIP');tap(wait('Cancelar',True));wait('Más',True)
+ timetable_menu();wait('Importar ZIP GTFS autorizado');assert scroll('Solo importar') is not None;snap('gtfs-gate');adb('shell','input','keyevent','KEYCODE_BACK');wait('Más',True)
  settings();snap('settings-light')
  tap(wait('Tema',True));tap(wait('Oscuro',True));wait('Personaliza MouVLC')
  assert locate(tree(),'Oscuro') is not None;snap('settings-dark')
