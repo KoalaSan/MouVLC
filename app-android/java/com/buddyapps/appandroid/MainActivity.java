@@ -14,9 +14,9 @@ import java.time.format.DateTimeFormatter;
 import static com.buddyapps.appandroid.Network.*;
 
 public class MainActivity extends Activity {
- Explore explore; SuiteUpdates updates; boolean resumed,onboardingActive,diagnosticOfferActive;
+ Explore explore; SuiteUpdates updates; boolean resumed,onboardingActive,diagnosticOfferActive; View launchOverlay;
  protected void onResume(){super.onResume();resumed=true;getWindow().getDecorView().post(this::firstLaunchOrChecks);}
- void firstLaunchOrChecks(){if(!resumed||isFinishing()||isDestroyed()||Guide.active||onboardingActive||diagnosticOfferActive)return;
+ void firstLaunchOrChecks(){if(launchOverlay!=null||!resumed||isFinishing()||isDestroyed()||Guide.active||onboardingActive||diagnosticOfferActive)return;
   if(!prefs.getBoolean("suite-onboarding-complete",false)){
    boolean fresh=false;try{android.content.pm.PackageInfo info=getPackageManager().getPackageInfo(getPackageName(),0);fresh=info.firstInstallTime==info.lastUpdateTime;}catch(Exception ignored){}
    if(fresh){onboardingActive=true;SettingsPanel.onboarding(this,true);return;}
@@ -27,7 +27,7 @@ public class MainActivity extends Activity {
  }
  void finishOnboarding(){prefs.edit().putBoolean("suite-onboarding-complete",true).apply();onboardingActive=false;getWindow().getDecorView().post(this::firstLaunchOrChecks);}
  protected void onPause(){resumed=false;if(updates!=null)updates.detach();super.onPause();}
- protected void onDestroy(){if(explore!=null)explore.close();super.onDestroy();}
+ protected void onDestroy(){LaunchSplash.dismiss(this);if(explore!=null)explore.close();super.onDestroy();}
  public void onRequestPermissionsResult(int code,String[] perms,int[] results){super.onRequestPermissionsResult(code,perms,results);if(code==51)explore.permission();}
  public void onConfigurationChanged(android.content.res.Configuration c){super.onConfigurationChanged(c);if(tab==5)render();}
  SharedPreferences prefs; Network net;Stop from,to;int p,tab,ink,bg,card,blue;boolean busy,before,dark,change;int margin=6;String error="";int appliedTheme=-1;
@@ -55,7 +55,7 @@ public class MainActivity extends Activity {
   Locale locale="ca".equals(language)?new Locale("ca","ES"):"en".equals(language)?Locale.UK:new Locale("es","ES");
   cfg.setLocale(locale);super.attachBaseContext(base.createConfigurationContext(cfg));
  }
- protected void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("local",0);p=Math.max(0,Math.min(3,prefs.getInt("provider",0)));explore=new Explore(this);updates=new SuiteUpdates(this);tab=5;render();
+ protected void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("local",0);p=Math.max(0,Math.min(3,prefs.getInt("provider",0)));explore=new Explore(this);updates=new SuiteUpdates(this);tab=5;render();LaunchSplash.show(this);
   if(android.os.Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,()->{if(!consumeBack()&&!moveTaskToBack(false))finish();});}
  final java.lang.ref.SoftReference<Network>[] cache=new java.lang.ref.SoftReference[4];
   String[] names(){return new String[]{Network.names[0],Network.names[1],Network.names[2],prefs.getString("customName","Red descargada")};}
@@ -95,7 +95,7 @@ public class MainActivity extends Activity {
  }
  void save(){if(to==null){before=false;change=false;}pin=null;prefs.edit().putString(key("from"),from==null?"":from.id).putString(key("to"),to==null?"":to.id).apply();limit=12;render();}
  void go(int i){if(i==0){before=false;change=false;time=null;}tab=i;detail=null;limit=12;render();}
- private boolean consumeBack(){if(detail!=null){go(tab);return true;}if(tab!=5){go(5);return true;}return explore.back();}
+ private boolean consumeBack(){if(LaunchSplash.dismiss(this))return true;if(detail!=null){go(tab);return true;}if(tab!=5){go(5);return true;}return explore.back();}
  // Android 13+ uses the native predictive-back dispatcher above, preserving this fallback for API 26–32.
  @android.annotation.SuppressLint("GestureBackNavigation")
  public void onBackPressed(){if(!consumeBack())super.onBackPressed();}
