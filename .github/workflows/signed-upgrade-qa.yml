@@ -1,0 +1,88 @@
+name: MouVLC signed offline upgrade QA
+on:
+  workflow_dispatch:
+    inputs:
+      signed_run:
+        description: Exact main signed-stage run ID
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Fetch and verify exact signed candidate and old release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNED_RUN: ${{ inputs.signed_run }}
+          SOURCE: 76f5e42c4082c9532e5e6d472fcec566e59f62ae
+        run: |
+          set -euo pipefail
+          [[ "$SIGNED_RUN" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SIGNED_RUN" > signed-run.json
+          jq -e --arg sha "$SOURCE" '.head_sha == $sha and .conclusion == "success" and .status == "completed" and .head_branch == "main"' signed-run.json >/dev/null
+          mkdir -p signed evidence
+          gh run download "$SIGNED_RUN" --repo "$GITHUB_REPOSITORY" --name signed-release-candidate --dir signed
+          test "$(cat signed/source-commit.txt)" = "$SOURCE"
+          (cd signed && sha256sum -c SHA256SUMS.txt)
+          curl -fL --retry 2 -o old.apk https://github.com/KoalaSan/MouVLC/releases/download/v2.0.1/MouVLC-2.0.1.apk
+          echo 'd80bbea4226c641f54b19680a5455b839acf25e8b7ef6d38747dc947fce247e0  old.apk' | sha256sum -c -
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'build-tools;37.0.0' < /dev/null
+          bt="$ANDROID_HOME/build-tools/37.0.0"
+          for apk in old.apk signed/MouVLC-2.0.2.apk; do
+            "$bt/apksigner" verify --verbose --print-certs "$apk" > "evidence/$(basename "$apk").cert.txt"
+            "$bt/aapt2" dump badging "$apk" > "evidence/$(basename "$apk").manifest.txt"
+          done
+          grep -F "package: name='es.koalasan.mouvlc' versionCode='28' versionName='2.0.1'" evidence/old.apk.manifest.txt
+          grep -F "package: name='es.koalasan.mouvlc' versionCode='29' versionName='2.0.2'" evidence/MouVLC-2.0.2.apk.manifest.txt
+          ! grep -q '^application-debuggable' evidence/MouVLC-2.0.2.apk.manifest.txt
+          sed -nE 's/^.*certificate SHA-256 digest: ([0-9a-f]{64})$/\1/p' evidence/old.apk.cert.txt | sort -u > old.cert
+          sed -nE 's/^.*certificate SHA-256 digest: ([0-9a-f]{64})$/\1/p' evidence/MouVLC-2.0.2.apk.cert.txt | sort -u > new.cert
+          test -s old.cert
+          cmp old.cert new.cert
+          cp new.cert evidence/signer-sha256.txt
+          python3 - <<'PY'
+          import json,hashlib,pathlib
+          p=pathlib.Path("signed/MouVLC-2.0.2.apk");j=json.loads(pathlib.Path("signed/update.json").read_text())
+          assert j["packageName"]=="es.koalasan.mouvlc" and j["versionCode"]==29 and j["versionName"]=="2.0.2" and j["apkName"]==p.name
+          assert j["sha256"]==hashlib.sha256(p.read_bytes()).hexdigest()
+          PY
+          sha256sum old.apk signed/MouVLC-2.0.2.apk signed/update.json > evidence/digests.txt
+          cp signed/source-commit.txt evidence/
+          if unzip -Z1 signed/MouVLC-2.0.2.apk | grep -Fx assets/portales.tsv; then exit 1; fi
+          unzip -Z1 signed/MouVLC-2.0.2.apk | grep -Fx assets/valencia.bin
+          unzip -Z1 signed/MouVLC-2.0.2.apk | grep -Fx assets/towns.dat
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install original then signed candidate in isolated offline emulator
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          avd-name: mouvlc-signed-upgrade-ci
+          cores: 4
+          ram-size: 4096M
+          disk-size: 6144M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          script: bash scripts/signed-upgrade-qa.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MouVLC-signed-upgrade-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7
