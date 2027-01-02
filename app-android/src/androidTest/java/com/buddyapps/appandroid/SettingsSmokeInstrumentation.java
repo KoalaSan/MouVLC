@@ -28,10 +28,15 @@ public final class SettingsSmokeInstrumentation extends Instrumentation {
   Bundle result=new Bundle();MainActivity a=null;
   try{
    Context target=getTargetContext();require(target.getPackageName().endsWith(".debug"),"Only debug package allowed");
+   require(!java.util.Arrays.asList(target.getAssets().list("")).contains("portales.tsv"),"restricted Catastro index absent");
    target.getSharedPreferences("local",0).edit().putBoolean("suite-onboarding-complete",true).putString("language","es").commit();
    target.getSharedPreferences("mouvlc-diagnostics",0).edit().clear().commit();
    a=(MainActivity)startActivitySync(new Intent(target,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));waitForIdleSync();
-   final MainActivity activity=a;final Throwable[] failure={null};
+   final MainActivity activity=a;
+   long until=SystemClock.elapsedRealtime()+30000;
+   while(Guide.roads==null&&SystemClock.elapsedRealtime()<until)SystemClock.sleep(100);
+   require(Guide.roads!=null && Guide.roads.portals("Calle Bétera 11 Burjassot",39.47,-.38).isEmpty(),"base map loaded without Catastro");
+   require(!Guide.roads.search(Roads.approximateStreet("Bétera 11 Burjassot"),39.47,-.38).isEmpty(),"offline approximate street search");final Throwable[] failure={null};
    runOnMainSync(()->{
     try{
      require(activity.explore.navHud!=null && activity.explore.navHud.getParent()==activity.explore.root && activity.explore.navHud.getVisibility()==View.GONE,"inactive navigation HUD attached once and hidden");

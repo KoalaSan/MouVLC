@@ -33,6 +33,11 @@ jobs:
           debug="app-android/build/outputs/apk/debug/app-android-debug.apk"
           release="app-android/build/outputs/apk/release/app-android-release-unsigned.apk"
           test -s "$debug" && test -s "$release"
+          for apk in "$debug" "$release"; do
+            if unzip -Z1 "$apk" | grep -Fx assets/portales.tsv; then echo "::error::Excluded Catastro index packaged"; exit 1; fi
+            unzip -Z1 "$apk" | grep -Fx assets/valencia.bin
+            unzip -Z1 "$apk" | grep -Fx assets/towns.dat
+          done
           "$tools/aapt2" dump badging "$debug" > reports/debug-package.txt
           "$tools/aapt2" dump badging "$release" > reports/production-package.txt
           grep -F "package: name='es.koalasan.mouvlc.debug'" reports/debug-package.txt

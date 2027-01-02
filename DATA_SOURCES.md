@@ -29,3 +29,5 @@ Todos los horarios son programados; no se muestran posiciones de vehículos. Cad
 
 - Nomenclátor local: GeoNames © GeoNames contributors, CC BY 4.0, https://www.geonames.org/export/; filtro y conversión a towns.dat en tools/localities.py. Datos y licencia separados del código.
 - Revisiones de derechos y condiciones pendientes: LICENSE-REVIEW.md (propuesta, no licencia ni autorización de distribución).
+
+- Variante de revisión: el índice Catastro ya no se empaqueta ni se carga; búsquedas por calle aproximada OSM y CartoCiudad con consentimiento. Las direcciones no garantizan portal. Su extracción histórica no se ejecuta en build o CI.

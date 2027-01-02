@@ -55,8 +55,9 @@ final class Zones {
   });
  }
  Roads base()throws IOException{
-  Roads graph=new Roads(a.getAssets().open("valencia.bin"));
-  graph.loadDoors(a.getAssets().open("portales.tsv"));return graph;
+  // The licensed ODbL graph is independent of the historical Catastro index.
+  // Do not load or bundle the latter pending redistribution review.
+  return new Roads(a.getAssets().open("valencia.bin"));
  }
  void frame(Area zone){
   if(e.map==null)return;

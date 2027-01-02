@@ -722,6 +722,14 @@ class Explore {
      if(!portal){
       if(Zones.towns!=null&&query.length()>=3)found.addAll(Zones.towns.search(query,4));
       List<Place> streets=Guide.roads.search(street,lat,lon);
+      // A street can be found without a third-party house-number index. Prefer exact local query first.
+      if(streets.isEmpty()){
+       String approximate=approximateStreet(query);
+       if(!approximate.equals(street)){
+        List<Place> candidates=Guide.roads.search(approximate,lat,lon);
+        if(!candidates.isEmpty()){streets=candidates;street=approximate;}
+       }
+      }
       if(!street.equals(query)&&Guide.roads.area!=null){
        List<Place> precise=Guide.roads.search(query,lat,lon);
        if(!precise.isEmpty()){streets=precise;street=query;}
@@ -732,7 +740,7 @@ class Explore {
     }
    }
    q.setError(null);
-   hint.setText(query.isEmpty()?(found.isEmpty()?"Escribe una calle o un lugar":"Lugares guardados"):portal?"Entrada · D. G. del Catastro (Ministerio de Hacienda)":coordinates?"Coordenadas":found.isEmpty()?"Sin resultados locales":!street.equals(query)?"Solo calle · Busca online para comprobar el portal":"Resultados sin conexión · Distancia al centro del mapa");
+   hint.setText(query.isEmpty()?(found.isEmpty()?"Escribe una calle o un lugar":"Lugares guardados"):portal?"Entrada · D. G. del Catastro (Ministerio de Hacienda)":coordinates?"Coordenadas":found.isEmpty()?"Sin resultados locales":!street.equals(query)?"Calle aproximada · Comprueba municipio y portal":"Resultados sin conexión · Distancia al centro del mapa");
    list.setVisibility(found.isEmpty()?View.GONE:View.VISIBLE);list.getLayoutParams().height=dp(found.size()==1?80:150);list.requestLayout();
    online.setVisibility(query.length()>2&&!coordinates&&!portal?View.VISIBLE:View.GONE);
    list.setAdapter(new ArrayAdapter<Place>(a,android.R.layout.simple_list_item_1,found){

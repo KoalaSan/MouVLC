@@ -7,12 +7,17 @@ class RoadTest{
  assert streetOnly("Bétera, 11").equals("Bétera");
  assert streetOnly("Bétera 11B").equals("Bétera");
  assert !roads.search(streetOnly("Bétera 11"),39.47,-.38).isEmpty();
- roads.loadDoors(new FileInputStream("app-android/assets/portales.tsv"));
- for(String q:new String[]{"calle Bétera 11 Burjassot","calle Bétera 11 burjas","C. Betera, 11, Burjassot","Carrer de Bétera 11 Burjasot"}){
+ assert approximateStreet("Calle Bétera 11 Burjassot").equals("Calle Bétera");
+ assert approximateStreet("C. Bétera, 11, Burjassot").equals("C Bétera");
+ assert !roads.search(approximateStreet("Bétera 11 Burjassot"),39.47,-.38).isEmpty();
+ assert roads.portals("Calle Bétera 11 Burjassot",39.47,-.38).isEmpty();
+ // Pure synthetic index exercises parser only, never uses third-party house numbers.
+ roads.loadDoors(new ByteArrayInputStream("Burjassot\tCalle EjemploQA\t11:39467200:-377400\n".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+ for(String q:new String[]{"calle EjemploQA 11 Burjassot","calle EjemploQA 11 burjas","C. EjemploQA, 11, Burjassot","Carrer de EjemploQA 11 Burjasot"}){
   java.util.List<Place> hits=roads.portals(q,39.47,-.38);
-  assert hits.size()==1 && hits.get(0).name.contains("11 · Burjassot") && roads.near(hits.get(0),WALK)>=0;
+  assert hits.size()==1 && hits.get(0).name.contains("11 · Burjassot");
  }
- assert roads.portals("Calle Bétera 9999 Burjassot",39.47,-.38).isEmpty();
+ assert roads.portals("Calle EjemploQA 9999 Burjassot",39.47,-.38).isEmpty();
  assert !matchesAddress("Calle Triana 11 Las Palmas",10,"Las Palmas de Gran Canaria");
  assert !matchesAddress("Gran Via 11 Bilbao",11,"Avià");
  assert matchesAddress("Alcalá 11 Madrid",11,"Madrid");
