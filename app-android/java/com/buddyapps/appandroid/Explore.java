@@ -624,19 +624,28 @@ class Explore {
   final int selectedMode=mode;final boolean transit=mode==16,train=transit&&a.p==2;
   final String when=departure==null?"":"&time="+Uri.encode(departure.toString());
   String profile=mode==1?"car":mode==4?"bike":"foot";
-  new AlertDialog.Builder(a).setTitle(transit?"Transporte · Prueba de Transitous":"Ruta online")
-   .setMessage(transit?"Transitous recibirá las coordenadas del origen y destino, la hora y tu IP. Consulta de prueba, sin seguimiento en directo.":from.name+" → "+to.name+"\n\nFOSSGIS recibe y registra las coordenadas de ambos puntos y tu IP. OSRM calcula la ruta sin tráfico en directo ni tus filtros locales. La guía GPS no recalcula fuera de la red local.")
+  new AlertDialog.Builder(a).setTitle(transit?"Transporte · Transitous":"Ruta online")
+   .setMessage(transit?"Transitous recibirá las coordenadas del origen y destino, la hora y tu IP. Consulta no comercial, bajo demanda, sin seguimiento en directo. Fuentes: transitous.org/sources/":from.name+" → "+to.name+"\n\nFOSSGIS recibe y registra las coordenadas de ambos puntos y tu IP. OSRM calcula la ruta sin tráfico en directo ni tus filtros locales. La guía GPS no recalcula fuera de la red local.")
    .setNegativeButton("Cancelar",null).setPositiveButton("Ver rutas",(d,w)->{
     if(id!=token||a.isDestroyed())return;
-    if(SystemClock.elapsedRealtime()-lastQuery<1100){toast("Espera un segundo");return;}
+    if(SystemClock.elapsedRealtime()-lastQuery<(transit?3000:1100)){toast("Espera unos segundos antes de otra consulta");return;}
+    final String serviceKey=transit?"transitous":"osrm";
+    final long now=System.currentTimeMillis(),window=prefs.getLong("route-window-"+serviceKey,0L);
+    final int count=prefs.getInt("route-count-"+serviceKey,0);
+    if(!RouteServicePolicy.allowed(now,window,count,prefs.getLong("route-block-"+serviceKey,0L),transit)){toast("Límite de consultas alcanzado. Usa las rutas locales o vuelve más tarde.");return;}
+    if(transit)prefs.edit().putLong("route-window-"+serviceKey,RouteServicePolicy.window(now,window)).putInt("route-count-"+serviceKey,RouteServicePolicy.tally(now,window,count)+1).apply();
     lastQuery=SystemClock.elapsedRealtime();final int requestId=++token;message="Buscando rutas…";refresh();
     calculation=worker.submit(()->{
      List<Journey> routes=new ArrayList<>();HttpURLConnection con=null;
      try{
       String url=transit?String.format(Locale.ROOT,"https://api.transitous.org/api/v5/plan?fromPlace=%.6f,%.6f&toPlace=%.6f,%.6f&numItineraries=3",from.lat,from.lon,to.lat,to.lon)+when+(train?"&transitModes=RAIL":""):String.format(Locale.ROOT,"https://routing.openstreetmap.de/routed-%s/route/v1/driving/%.6f,%.6f;%.6f,%.6f?alternatives=true&overview=full&steps=true&geometries=geojson",profile,from.lon,from.lat,to.lon,to.lat);
       con=(HttpURLConnection)new URL(url).openConnection();con.setUseCaches(false);
-      con.setRequestProperty("User-Agent","MouVLC/2.0 (Android; https://github.com/KoalaSan/MouVLC)");
+      String version=a.getPackageManager().getPackageInfo(a.getPackageName(),0).versionName;
+      con.setRequestProperty("User-Agent",RouteServicePolicy.userAgent(version));
       con.setConnectTimeout(8000);con.setReadTimeout(20000);
+      int status=con.getResponseCode();
+      if(status==429||status==503){prefs.edit().putLong("route-block-"+serviceKey,RouteServicePolicy.retryUntil(System.currentTimeMillis(),con.getHeaderField("Retry-After"))).apply();throw new IOException("Service throttled");}
+      if(status!=200)throw new IOException("Service unavailable");
       try(InputStream in=con.getInputStream();ByteArrayOutputStream data=new ByteArrayOutputStream()){
        byte[] buf=new byte[8192];int size;
        while((size=in.read(buf))!=-1){if(data.size()+size>4000000)throw new IOException();data.write(buf,0,size);}
@@ -649,7 +658,7 @@ class Explore {
      }catch(Exception e){routes.clear();}finally{if(con!=null)con.disconnect();}
      a.runOnUiThread(()->{
       if(token!=requestId||a.isDestroyed()||worker.isShutdown())return;
-      if(!routes.isEmpty())compared.put(modeKey(),routes);previews=routes;chosen=0;route=routes.isEmpty()?null:routes.get(0).guidance;message=routes.isEmpty()?"Sin ruta online. Revisa los puntos o la conexión.":"";
+      if(!routes.isEmpty())compared.put(modeKey(),routes);previews=routes;chosen=0;route=routes.isEmpty()?null:routes.get(0).guidance;message=routes.isEmpty()?(System.currentTimeMillis()<prefs.getLong("route-block-"+serviceKey,0L)?"Servicio temporalmente limitado. Vuelve más tarde o usa rutas locales.":"Sin ruta online. Revisa los puntos o la conexión."):"";
       refresh();map.post(()->map.fit());
      });
     });

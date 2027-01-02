@@ -9,3 +9,6 @@ Busca un lugar o mantén pulsado el mapa y elige Ir aquí. Selecciona el origen 
 
 ## Límites
 El modelo simplifica accesos, barreras, sentidos y giros. No cubre todas las excepciones, vías condicionales, restricciones complejas, cambios temporales ni accesibilidad. Los tiempos se calculan con velocidades aproximadas sin tráfico. Los límites solo se extraen de maxspeed numérico y no son una autoridad legal. Ninguna estimación garantiza un recorrido permitido o seguro. No usar como única guía. La lengua de la beta es castellano. Consultar PROGRESS.md y TEST_REPORT.md antes de distribuir.
+
+## Licencia y fuentes
+El código propio y los nuevos recursos vectoriales de esta variante están bajo Apache-2.0 (LICENSE, NOTICE.md). Los datos OSM siguen ODbL 1.0 y GeoNames CC BY 4.0. Los terceros mantienen sus términos. MouVLC se ofrece sin anuncios, compras ni uso comercial de Transitous, según su [política](https://transitous.org/api/). Esta rama candidata requiere validación y una fuente limpia antes de distribuir. El canal de actualizaciones permanece en el repositorio histórico hasta transición validada.

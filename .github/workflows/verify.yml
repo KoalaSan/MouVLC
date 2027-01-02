@@ -37,6 +37,7 @@ jobs:
             if unzip -Z1 "$apk" | grep -Fx assets/portales.tsv; then echo "::error::Excluded Catastro index packaged"; exit 1; fi
             unzip -Z1 "$apk" | grep -Fx assets/valencia.bin
             unzip -Z1 "$apk" | grep -Fx assets/towns.dat
+            if unzip -Z1 "$apk" | grep -E 'res/(drawable[^/]*/valencia|drawable[^/]*/mouvlc_nocturne_art|mipmap[^/]*/mouvlc_nocturne)\.png$'; then echo '::error::Historical unattributed bitmap packaged'; exit 1; fi
           done
           "$tools/aapt2" dump badging "$debug" > reports/debug-package.txt
           "$tools/aapt2" dump badging "$release" > reports/production-package.txt

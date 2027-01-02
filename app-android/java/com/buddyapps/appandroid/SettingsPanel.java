@@ -110,14 +110,15 @@ final class SettingsPanel {
   group(t("Aplicación y canal","Application and channel","Aplicació i canal"));
   nav(R.drawable.mv_reloj,t("Canal estable de GitHub","Stable GitHub channel","Canal estable de GitHub"),"KoalaSan/MouVLC",()->a.updates.show());
   note(t("Aplicación independiente. Horarios programados, rutas estimadas sin tráfico en directo. La señalización real tiene prioridad.","Independent app. Scheduled times and estimated routes without live traffic. Follow real road signs.","Aplicació independent. Horaris programats i rutes estimades sense trànsit en directe. Respecta els senyals reals."));
-  note(t("El código del proyecto no declara actualmente una licencia pública. Los datos y componentes de terceros conservan las licencias y condiciones que se indican abajo.","The project currently declares no public source-code license. Third-party data and components retain the licenses and conditions below.","El codi del projecte no declara actualment una llicència pública. Les dades i components de tercers conserven les llicències i condicions següents."));
+  note(t("Código propio Apache 2.0. MouVLC es gratuito y no comercial, sin anuncios ni compras. Los datos y componentes ajenos conservan sus licencias.","Own source code: Apache 2.0. MouVLC is free and non-commercial, with no ads or purchases. Third-party data and components retain their licenses.","Codi propi Apache 2.0. MouVLC és gratuït i no comercial, sense anuncis ni compres. Les dades i components de tercers conserven les seues llicències."));
+  nav(R.drawable.mv_mas,"Apache License 2.0",t("Código propio","Own source code","Codi propi"),()->a.open("https://www.apache.org/licenses/LICENSE-2.0"));
   group(t("Licencias y atribuciones","Licenses and attribution","Llicències i atribucions"));
   nav(R.drawable.mv_mapa,"© OpenStreetMap contributors","ODbL 1.0 · Geofabrik",()->a.open("https://www.openstreetmap.org/copyright"));
   nav(R.drawable.mv_metro,"© Renfe · Open Data Renfe","CC BY 4.0",()->a.open("https://data.renfe.com/dataset/horarios-cercanias"));
   nav(R.drawable.mv_mapa,"© GeoNames contributors","CC BY 4.0 · GeoNames",()->a.open("https://www.geonames.org/"));
   nav(R.drawable.mv_bici,"CityBikes · Valenbisi/JCDecaux",t("Datos de bicicletas","Bike data","Dades de bicicleta"),()->a.open("https://citybik.es/"));
   nav(R.drawable.mv_metro,"Transitous · MOTIS",t("Fuentes de transporte","Transport sources","Fonts de transport"),()->a.open("https://transitous.org/sources/"));
-  note("© IGN: CartoCiudad y PNOA · © Dirección General del Catastro: INSPIRE · GTFS: FGV, MetroBus, EMT, AMB, CRTM, CTB, Metro Sevilla, Buses Compostela, GV Interbus. Overpass Private.coffee · FOSSGIS/OSRM · Transitous MOTIS (prueba; distribución pendiente de condiciones) · Wikimedia Commons (autor y licencia por archivo). Gradle wrapper Apache-2.0; referencia MapLibre MIT, no integrada en el APK.");
+  note("© IGN: CartoCiudad y PNOA · Catastro: índice histórico excluido · GTFS: FGV, MetroBus, EMT, AMB, CRTM, CTB, Metro Sevilla, Buses Compostela, GV Interbus. Overpass Private.coffee · FOSSGIS/OSRM · Transitous MOTIS (uso no comercial; fuentes y condiciones separadas) · Wikimedia Commons (autor y licencia por archivo). Gradle wrapper Apache-2.0; referencia MapLibre MIT, no integrada en el APK.");
   nav(R.drawable.mv_mas,t("Avisos de terceros","Third-party notices","Avisos de tercers"),"THIRD_PARTY_NOTICES.md",()->a.open("https://github.com/KoalaSan/MouVLC/blob/main/THIRD_PARTY_NOTICES.md"));
  }
  static void privacy(MainActivity a){

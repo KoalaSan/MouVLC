@@ -6,3 +6,6 @@ java -Xmx192m -ea -cp build com.buddyapps.appandroid.RoadTest
 java -Xmx192m -ea -cp build com.buddyapps.appandroid.Replay
 javac --release 8 -d build app-android/java/com/buddyapps/appandroid/UpdatePolicy.java UpdatePolicyTest.java
 java -ea -cp build com.buddyapps.appandroid.UpdatePolicyTest
+
+javac -d build app-android/java/com/buddyapps/appandroid/RouteServicePolicy.java RouteServicePolicyTest.java
+java -ea -cp build com.buddyapps.appandroid.RouteServicePolicyTest
