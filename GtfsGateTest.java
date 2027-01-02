@@ -18,8 +18,9 @@ class GtfsGateTest{
  public static void main(String[] args)throws Exception{
   File directory=Files.createTempDirectory("gtfs-fixture").toFile(),target=new File(directory,"local.zip");
   try{
+   assert !Network.permittedUrl(Network.CRTM);
    assert !Network.permittedProvider(0)&&!Network.permittedProvider(1)&&Network.permittedProvider(2)&&!Network.permittedProvider(3);
-   int allowed=0;for(Catalog.Feed feed:Catalog.FEEDS)if(feed.downloadable())allowed++;assert allowed==6;
+   int allowed=0;for(Catalog.Feed feed:Catalog.FEEDS)if(feed.downloadable())allowed++;assert allowed==5;
    byte[] original=fixture();Network local=Network.importLocal(new ByteArrayInputStream(original),target);assert local.stops.size()==2;
    try{Network.importLocal(new ByteArrayInputStream("bad".getBytes("UTF-8")),target);throw new AssertionError("invalid accepted");}catch(IOException expected){}
    assert java.util.Arrays.equals(original,Files.readAllBytes(target.toPath()));

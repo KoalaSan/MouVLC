@@ -20,7 +20,7 @@ final class Catalog {
   new Feed("EMT València","https://opendata.vlci.valencia.es/dataset/ab058cf8-ad3e-4d9c-ac89-0c6367ecf351/resource/c81b69e6-c082-44dc-acc6-66fc417b4e66/download/google_transit.zip",39.47,-0.38,0.30,"Ajuntament de València · EMT","CC BY 4.0",false),
   new Feed("EMT Málaga","https://datosabiertos.malaga.eu/recursos/transporte/EMT/lineasYHorarios/google_transit.zip",36.72,-4.42,0.28,"Ajuntament de Málaga · EMT","CC BY-SA 4.0",false),
   new Feed("AMB Barcelona","https://www.ambmobilitat.cat/OpenData/google_transit.zip",41.38,2.17,0.45,"Àrea Metropolitana de Barcelona","Descarga pendiente · requiere solicitud",false),
-  new Feed("CRTM Madrid · Autobuses urbanos","https://www.arcgis.com/sharing/rest/content/items/357e63c2904f43aeb5d8a267a64346d8/data",40.42,-3.70,0.65,"Powered by CRTM: https://www.crtm.es/","Licencia estática CRTM",false),
+  new Feed("CRTM Madrid · Autobuses urbanos","https://www.arcgis.com/sharing/rest/content/items/357e63c2904f43aeb5d8a267a64346d8/data",40.42,-3.70,0.65,"Powered by CRTM: https://www.crtm.es/","Licencia CRTM · actualidad continua pendiente",false),
   new Feed("Metro Bilbao","https://ctb-gtfs.s3.eu-south-2.amazonaws.com/metrobilbao.zip",43.26,-2.93,0.20,"Consorcio de Transportes de Bizkaia","CC BY 4.0 · condiciones CTB",false),
   new Feed("Metro Sevilla","https://metro-sevilla.es/google-transit/google_transit.zip",37.39,-5.99,0.18,"Metro de Sevilla","Descarga pendiente de condiciones",false),
   new Feed("Buses Compostela","https://buses-compostela.github.io/gtfs.zip",42.88,-8.54,0.18,"Concello de Santiago de Compostela, STELA · fuente no oficial Buses Compostela","CC BY-SA 4.0",false),
@@ -36,6 +36,7 @@ final class Catalog {
   try{
    if(status!=null)status.say("Descargando "+feed.name+"…");
    String sourceModified=Network.fetchTo(feed.url,raw);
+   if(Network.BILBAO.equals(feed.url)&&sourceModified.trim().isEmpty())throw new IOException("El proveedor no facilitó fecha de actualización. Se conserva la copia anterior.");
    double span=halfLat>0?halfLat:feed.span;
    double south=lat-span,north=lat+span;
    double cos=Math.max(.25,Math.cos(Math.toRadians(lat)));

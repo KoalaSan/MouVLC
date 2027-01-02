@@ -17,7 +17,7 @@ class Network {
  static final String CRTM="https://www.arcgis.com/sharing/rest/content/items/357e63c2904f43aeb5d8a267a64346d8/data";
  static final String BILBAO="https://ctb-gtfs.s3.eu-south-2.amazonaws.com/metrobilbao.zip";
  static final String COMPOSTELA="https://buses-compostela.github.io/gtfs.zip";
- static boolean permittedUrl(String s){return RENFE.equals(s)||EMT_VAL.equals(s)||EMT_MALAGA.equals(s)||CRTM.equals(s)||BILBAO.equals(s)||COMPOSTELA.equals(s);}
+ static boolean permittedUrl(String s){return RENFE.equals(s)||EMT_VAL.equals(s)||EMT_MALAGA.equals(s)||BILBAO.equals(s)||COMPOSTELA.equals(s);}
  static boolean permittedProvider(int provider){return provider==2;}
  static final String IMPORT_NOTICE="Descarga directa no habilitada: condiciones del proveedor pendientes. Conserva tu copia anterior o importa un ZIP GTFS autorizado.";
  static Network importLocal(InputStream source,File target)throws Exception{

@@ -112,7 +112,9 @@ public class MainActivity extends Activity {
   LinearLayout header=row();TextView logo=label(header," MouVLC",20,true);Drawable mark=getDrawable(R.drawable.mv_logo);mark.setBounds(0,0,dp(34),dp(34));logo.setCompoundDrawables(mark,null,null,null);logo.setTextSize(23);logo.setBackground(shape(0xff103450,14));logo.setTextColor(Color.WHITE);logo.setText(" Mapa");logo.setOnClickListener(v->go(5));
   button(header,names()[p]+" ▾",0,()->{if(!busy)new AlertDialog.Builder(this).setItems(names(),(d,i)->{if(p!=i){p=i;prefs.edit().putInt("provider",p).apply();pin=from=to=null;before=change=false;net=null;tab=0;detail=null;load(false);}}).show();});
   if(tab==0&&detail==null){ImageView art=new ImageView(this);art.setImageResource(R.drawable.valencia);art.setScaleType(ImageView.ScaleType.CENTER_CROP);art.setBackground(shape(card,22));art.setClipToOutline(true);add(body,art);art.getLayoutParams().height=dp(getResources().getConfiguration().screenHeightDp<720?88:120);}
-  if(p==3){String credit=prefs.getString("customCredit","Red importada o descargada anteriormente");label(body,credit+" · Fecha fuente: "+prefs.getString("customSourceDate","no facilitada")+" · copia local",12,false);}
+  if(p==3){String credit=prefs.getString("customCredit","Red importada o descargada anteriormente");
+   if(names()[3].contains("CRTM")||credit.contains("CRTM")){TextView source=label(body,"Powered by CRTM · copia local histórica, no garantiza actualidad",12,false);source.setOnClickListener(v->open("https://www.crtm.es/"));}
+   label(body,credit+" · Fecha fuente: "+prefs.getString("customSourceDate","no facilitada")+" · copia local",12,false);}
   if(!error.isEmpty()){label(body,error,15,false);if(Network.permittedProvider(p))button(body,getString(R.string.mv_retry),0,()->load(true));else button(body,"Importar ZIP GTFS autorizado",R.drawable.mv_tarjeta,()->chooseGtfs(p,names()[p]));}
   if(busy){add(body,new ProgressBar(this));label(body,"Preparando horarios de "+names()[p]+"…",16,false);}
   else if(tab==4)more();

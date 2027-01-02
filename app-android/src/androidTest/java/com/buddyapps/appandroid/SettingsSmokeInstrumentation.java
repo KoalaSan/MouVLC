@@ -24,6 +24,19 @@ public final class SettingsSmokeInstrumentation extends Instrumentation {
   require(d!=null&&d.isShowing(),"update panel not shown");return labels(d.getWindow().getDecorView());
  }
  private static boolean contains(ArrayList<String> labels,String value){for(String label:labels)if(label.contains(value))return true;return false;}
+ private static java.io.File syntheticZip(MainActivity a)throws Exception{
+  java.io.File f=new java.io.File(a.getCacheDir(),"qa-local-gtfs.zip");
+  try(java.util.zip.ZipOutputStream z=new java.util.zip.ZipOutputStream(new java.io.FileOutputStream(f))){
+   String[][] entries={
+    {"calendar.txt","service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\na,1,1,1,1,1,1,1,20270101,20271231\n"},
+    {"stops.txt","stop_id,stop_name,stop_lat,stop_lon\na,QA Inicio,39.4,-0.4\nb,QA Fin,39.5,-0.3\n"},
+    {"routes.txt","route_id,route_short_name,route_color\nr,QA,123456\n"},
+    {"trips.txt","route_id,service_id,trip_id,trip_headsign\nr,a,t,QA Fin\n"},
+    {"stop_times.txt","trip_id,arrival_time,departure_time,stop_id,stop_sequence\nt,10:00:00,10:00:00,a,1\nt,10:10:00,10:10:00,b,2\n"}};
+   for(String[] pair:entries){z.putNextEntry(new java.util.zip.ZipEntry(pair[0]));z.write(pair[1].getBytes("UTF-8"));z.closeEntry();}
+  }
+  return f;
+ }
  @Override public void onStart(){
   Bundle result=new Bundle();MainActivity a=null;
   try{
@@ -59,7 +72,20 @@ public final class SettingsSmokeInstrumentation extends Instrumentation {
     }catch(Throwable ex){failure[0]=ex;}
    });
    if(failure[0]!=null)throw new AssertionError(failure[0]);
-   result.putString("stream","PASS offer, bytes/percent, verify, rejected/retry, install confirmation, bounded privacy-safe crash summaries; synthetic only.\n");finish(Activity.RESULT_OK,result);
+   java.io.File zip=syntheticZip(activity);
+   runOnMainSync(()->activity.onActivityResult(713,Activity.RESULT_OK,new Intent().setData(android.net.Uri.fromFile(zip))));
+   final boolean[] done={false};
+   long importUntil=SystemClock.elapsedRealtime()+20000;
+   while(!done[0]&&SystemClock.elapsedRealtime()<importUntil){
+    runOnMainSync(()->done[0]=!activity.busy&&activity.p==3&&activity.net!=null&&activity.net.stops.size()==2);
+    if(!done[0])SystemClock.sleep(100);
+   }
+   require(done[0],"synthetic file imported from actual Activity result");
+   java.io.File targetFile=new java.io.File(activity.getFilesDir(),"feed3.zip");
+   require(targetFile.isFile()&&targetFile.length()==zip.length(),"valid local GTFS persisted");
+   zip.delete();
+
+   result.putString("stream","PASS offer, bytes/percent, verify, rejected/retry, install confirmation, bounded privacy-safe crash summaries, synthetic local GTFS import; synthetic only.\n");finish(Activity.RESULT_OK,result);
   }catch(Throwable ex){result.putString("stream","FAIL "+android.util.Log.getStackTraceString(ex));finish(Activity.RESULT_CANCELED,result);}
  }
 }

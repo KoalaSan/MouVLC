@@ -26,3 +26,5 @@ En la variante de revisión no se incluye `portales.tsv` ni se usa su contenido 
 MouVLC y el nuevo arte vectorial propio se ofrecen bajo Apache-2.0; no incluye datos/recursos terceros bajo esa licencia. El uso del servicio Transitous será no comercial, sin compras ni anuncios; el cliente sigue sujeto a su política y no se autoriza tráfico de prueba en CI.
 
 EMT València CC BY 4.0; EMT Málaga CC BY-SA 4.0; CRTM licencia estática, crédito Powered by CRTM; CTB CC BY 4.0 con condiciones adicionales; fuente no oficial Buses Compostela, datos CC BY-SA 4.0, Concello de Santiago de Compostela y STELA. Los ZIP/derivados se conservan localmente, no se distribuyen, y sus términos no se sustituyen por Apache-2.0. Descarga directa no autorizada para FGV, MetroBus/Softour, AMB, Metro Sevilla y GV Interbus hasta verificar condiciones. Fuente de datos y licencias detalladas en LICENSE-REVIEW.md.
+
+CRTM: descarga directa deshabilitada por requisito de información siempre actualizada; copia local histórica e importación autorizada conservadas. CTB: fecha fuente obligatoria para sustituir copia.
