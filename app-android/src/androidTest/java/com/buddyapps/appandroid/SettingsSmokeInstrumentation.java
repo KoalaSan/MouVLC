@@ -1,0 +1,58 @@
+package com.buddyapps.appandroid;
+import android.app.*;
+import android.content.*;
+import android.os.*;
+import android.view.*;
+import android.widget.*;
+import java.lang.reflect.*;
+import java.util.ArrayList;
+
+/** Test APK only. Uses synthetic release metadata and local exception summaries, no network. */
+public final class SettingsSmokeInstrumentation extends Instrumentation {
+ @Override public void onCreate(Bundle args){super.onCreate(args);start();}
+ private static void require(boolean value,String detail){if(!value)throw new AssertionError(detail);}
+ private static Object invoke(Object o,String name,Class<?>[] types,Object... args)throws Exception{
+  Method m=o.getClass().getDeclaredMethod(name,types);m.setAccessible(true);return m.invoke(o,args);
+ }
+ private static ArrayList<String> labels(View v){
+  ArrayList<String> out=new ArrayList<>();if(v instanceof TextView){CharSequence value=((TextView)v).getText();if(value!=null)out.add(value.toString());}
+  if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++)out.addAll(labels(g.getChildAt(i)));}
+  return out;
+ }
+ private static ArrayList<String> panel(SuiteUpdates u)throws Exception{
+  Field field=SuiteUpdates.class.getDeclaredField("panel");field.setAccessible(true);Dialog d=(Dialog)field.get(u);
+  require(d!=null&&d.isShowing(),"update panel not shown");return labels(d.getWindow().getDecorView());
+ }
+ private static boolean contains(ArrayList<String> labels,String value){for(String label:labels)if(label.contains(value))return true;return false;}
+ @Override public void onStart(){
+  Bundle result=new Bundle();MainActivity a=null;
+  try{
+   Context target=getTargetContext();require(target.getPackageName().endsWith(".debug"),"Only debug package allowed");
+   target.getSharedPreferences("local",0).edit().putBoolean("suite-onboarding-complete",true).putString("language","es").commit();
+   target.getSharedPreferences("mouvlc-diagnostics",0).edit().clear().commit();
+   a=(MainActivity)startActivitySync(new Intent(target,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));waitForIdleSync();
+   final MainActivity activity=a;final Throwable[] failure={null};
+   runOnMainSync(()->{
+    try{
+     Class<?> release=Class.forName("com.buddyapps.appandroid.SuiteUpdates$Release");Constructor<?> constructor=release.getDeclaredConstructors()[0];constructor.setAccessible(true);
+     Object r=constructor.newInstance("v2.0.3","2.0.3","MouVLC-v2.0.3.apk",new String(new char[64]).replace('\0','a'),30L,100L,"Notas sintéticas");
+     SuiteUpdates u=activity.updates;invoke(u,"offer",new Class<?>[]{release},r);
+     ArrayList<String> shown=panel(u);require(contains(shown,"2.0.3")&&contains(shown,"Notas sintéticas")&&contains(shown,"100 bytes")&&contains(shown,"Actualizar ahora")&&contains(shown,"Más tarde"),"offer version, notes, size, actions");
+     invoke(u,"renderDownload",new Class<?>[]{release},r);invoke(u,"progress",new Class<?>[]{release,long.class,boolean.class},r,50L,false);
+     require(contains(panel(u),"50% · 50 / 100 bytes"),"real progress renderer");
+     invoke(u,"progress",new Class<?>[]{release,long.class,boolean.class},r,100L,true);require(contains(panel(u),"Verificando"),"verification state");
+     invoke(u,"rejected",new Class<?>[]{release},r);require(contains(panel(u),"Reintentar"),"error retry");
+     invoke(u,"verified",new Class<?>[]{java.io.File.class,release},new java.io.File(activity.getCacheDir(),"unused-synthetic.apk"),r);
+     require(contains(panel(u),"Android te pedirá confirmar")&&contains(panel(u),"Instalar"),"explicit installation action");
+     u.detach();
+     for(int i=0;i<10;i++)CrashLog.record(activity,new IllegalStateException("synthetic private route 39.1234, -0.1234"));
+     require(CrashLog.history(activity).length()==8,"bounded crash history");
+     String report=CrashLog.report(activity);require(!report.contains("synthetic")&&!report.contains("39.1234")&&!report.contains("-0.1234"),"no location or message in report");
+     target.getSharedPreferences("mouvlc-diagnostics",0).edit().clear().commit();
+    }catch(Throwable ex){failure[0]=ex;}
+   });
+   if(failure[0]!=null)throw new AssertionError(failure[0]);
+   result.putString("stream","PASS offer, bytes/percent, verify, rejected/retry, install confirmation, bounded privacy-safe crash summaries; synthetic only.\n");finish(Activity.RESULT_OK,result);
+  }catch(Throwable ex){result.putString("stream","FAIL "+android.util.Log.getStackTraceString(ex));finish(Activity.RESULT_CANCELED,result);}
+ }
+}

@@ -110,10 +110,11 @@ final class SettingsPanel {
   group(t("Aplicación y canal","Application and channel","Aplicació i canal"));
   nav(R.drawable.mv_reloj,t("Canal estable de GitHub","Stable GitHub channel","Canal estable de GitHub"),"KoalaSan/MouVLC",()->a.updates.show());
   note(t("Aplicación independiente. Horarios programados, rutas estimadas sin tráfico en directo. La señalización real tiene prioridad.","Independent app. Scheduled times and estimated routes without live traffic. Follow real road signs.","Aplicació independent. Horaris programats i rutes estimades sense trànsit en directe. Respecta els senyals reals."));
+  note(t("El código del proyecto no declara actualmente una licencia pública. Los datos y componentes de terceros conservan las licencias y condiciones que se indican abajo.","The project currently declares no public source-code license. Third-party data and components retain the licenses and conditions below.","El codi del projecte no declara actualment una llicència pública. Les dades i components de tercers conserven les llicències i condicions següents."));
   group(t("Licencias y atribuciones","Licenses and attribution","Llicències i atribucions"));
   nav(R.drawable.mv_mapa,"© OpenStreetMap contributors","ODbL 1.0 · Geofabrik",()->a.open("https://www.openstreetmap.org/copyright"));
   nav(R.drawable.mv_metro,"© Renfe · Open Data Renfe","CC BY 4.0",()->a.open("https://data.renfe.com/dataset/horarios-cercanias"));
-  note("© IGN: CartoCiudad y PNOA · © Dirección General del Catastro: INSPIRE · GTFS: FGV, MetroBus, EMT, AMB, CRTM, CTB, Metro Sevilla, Buses Compostela, GV Interbus. CityBikes/JCDecaux · FOSSGIS/OSRM · Transitous MOTIS (prueba) · Wikimedia Commons (autor y licencia por archivo). Gradle wrapper Apache-2.0; referencia MapLibre MIT, no integrada en el APK.");
+  note("© IGN: CartoCiudad y PNOA · © Dirección General del Catastro: INSPIRE · GTFS: FGV, MetroBus, EMT, AMB, CRTM, CTB, Metro Sevilla, Buses Compostela, GV Interbus. CityBikes/JCDecaux · FOSSGIS/OSRM · Transitous MOTIS (prueba; distribución pendiente de condiciones) · Wikimedia Commons (autor y licencia por archivo). Gradle wrapper Apache-2.0; referencia MapLibre MIT, no integrada en el APK.");
   nav(R.drawable.mv_mas,t("Avisos de terceros","Third-party notices","Avisos de tercers"),"THIRD_PARTY_NOTICES.md",()->a.open("https://github.com/KoalaSan/MouVLC/blob/main/THIRD_PARTY_NOTICES.md"));
  }
  static void privacy(MainActivity a){
@@ -131,6 +132,8 @@ final class SettingsPanel {
   AlertDialog d=new AlertDialog.Builder(a).setTitle(tr(a,"Bienvenido a MouVLC","Welcome to MouVLC","Benvingut a MouVLC")).setMessage(tr(a,es,en,ca))
    .setPositiveButton(tr(a,"Empezar","Get started","Comença"),(x,i)->{if(first)a.finishOnboarding();})
    .setNeutralButton(tr(a,"Ajustes","Settings","Configuració"),(x,i)->{if(first)a.finishOnboarding();new SettingsPanel(a).show();}).create();
-  d.setIcon(a.getApplicationInfo().icon);d.setCancelable(!first);d.show();
+  d.setIcon(a.getApplicationInfo().icon);d.setCancelable(true);
+  if(first)d.setOnDismissListener(x->{if(a.onboardingActive)a.finishOnboarding();});
+  d.setButton(DialogInterface.BUTTON_NEGATIVE,tr(a,"Más tarde","Later","Més tard"),(x,i)->{if(first)a.finishOnboarding();});d.show();
  }
 }

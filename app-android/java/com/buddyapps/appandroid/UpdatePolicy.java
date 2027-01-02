@@ -51,5 +51,8 @@ final class UpdatePolicy {
  static String hex(byte[] value){
   StringBuilder out=new StringBuilder();for(byte b:value)out.append(String.format(Locale.ROOT,"%02x",b&255));return out.toString();
  }
+ static boolean shouldCheck(boolean manual,long now,long last){return manual||last<=0||now<last||now-last>=90000L;}
+ static boolean shouldPrompt(boolean manual,long now,long version,long dismissed,long time){return manual||version!=dismissed||time<=0||now<time||now-time>=21600000L;}
+ static int percent(long bytes,long total){return total<=0?0:(int)(Math.min(Math.max(0L,bytes),total)*100.0/total);}
  private UpdatePolicy(){}
 }

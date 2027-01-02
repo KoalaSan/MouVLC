@@ -860,7 +860,7 @@ class Explore {
    {R.drawable.mv_luna,R.drawable.mv_mapa,R.drawable.mv_metro,R.drawable.mv_tarjeta,R.drawable.mv_mas}
   };
   final String[][] names={
-   {"Preferencias y avisos","Lugares guardados","Valenbisi","Transporte público","Tráfico DGT ↗"},
+   {SettingsPanel.tr(a,"Ajustes","Settings","Configuració"),"Lugares guardados","Valenbisi","Transporte público","Tráfico DGT ↗"},
    {"Gasolineras","Aparcamientos","Carga eléctrica","Farmacias","Hospitales","Restaurantes"},
    {"Tema","Mapas sin conexión","Horarios oficiales sin conexión","Datos y licencias","Privacidad"}
   };
@@ -924,13 +924,12 @@ class Explore {
   else if(i==0)new AlertDialog.Builder(a).setTitle("Tema").setItems(new String[]{"Automático","Claro","Oscuro","AMOLED"},(x,j)->{prefs.edit().putInt("theme",j).apply();showTheme();}).show();
   else if(i==1)zones.open();
   else if(i==2)zones.timetables();
-  else if(i==3)new AlertDialog.Builder(a).setMessage("MouVLC 2.0 beta · © OpenStreetMap contributors · ODbL 1.0, extracto Geofabrik. Horarios de Cercanías Renfe · Open Data Renfe, CC BY 4.0. Transporte programado, sin posición en directo del tren. Sin tráfico en el cálculo. La ubicación se procesa en el dispositivo; el mapa solicita teselas de la zona visible. La señalización real tiene prioridad.")
-    .setPositiveButton("OpenStreetMap",(x,j)->a.open("https://www.openstreetmap.org/copyright"))
-    .setNegativeButton("Renfe CC BY 4.0",(x,j)->a.open("https://data.renfe.com/dataset/horarios-cercanias")).show();
-  else new AlertDialog.Builder(a).setTitle("Privacidad").setMessage("MouVLC no usa publicidad, registro ni analítica. Tu ubicación se usa en el dispositivo para calcular rutas y seguimiento. No se publica, vende ni comparte tu historial. Las teselas y horarios se descargan desde fuentes públicas.").setPositiveButton("Entendido",null).show();
+  else if(i==3)new SettingsPanel(a).about();
+  else SettingsPanel.privacy(a);
  }
  void showTheme(){a.render();}
  void settings(){
+  if(!Guide.active){new SettingsPanel(a).show();return;}
   String[] keys={"voice","vibrate","turn","arrival","speed","tone","silent","short","toll","highway","stairs"};
   String[] title={"Voz","Vibración","Avisos de giro","Aviso de llegada","Exceso de velocidad · +5 km/h","Sonido breve","Silencio total","Ruta más corta","Evitar peajes","Evitar vías rápidas","Evitar escaleras"};
   LinearLayout l=a.box(false);ScrollView sc=new ScrollView(a);sc.addView(l);

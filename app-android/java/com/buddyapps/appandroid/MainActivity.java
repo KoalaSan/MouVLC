@@ -14,9 +14,19 @@ import java.time.format.DateTimeFormatter;
 import static com.buddyapps.appandroid.Network.*;
 
 public class MainActivity extends Activity {
- Explore explore; SuiteUpdates updates; boolean resumed;
- protected void onResume(){super.onResume();resumed=true;if(updates!=null)updates.automatic();}
- protected void onPause(){resumed=false;super.onPause();}
+ Explore explore; SuiteUpdates updates; boolean resumed,onboardingActive,diagnosticOfferActive;
+ protected void onResume(){super.onResume();resumed=true;getWindow().getDecorView().post(this::firstLaunchOrChecks);}
+ void firstLaunchOrChecks(){if(!resumed||isFinishing()||isDestroyed()||Guide.active||onboardingActive||diagnosticOfferActive)return;
+  if(!prefs.getBoolean("suite-onboarding-complete",false)){
+   boolean fresh=false;try{android.content.pm.PackageInfo info=getPackageManager().getPackageInfo(getPackageName(),0);fresh=info.firstInstallTime==info.lastUpdateTime;}catch(Exception ignored){}
+   if(fresh){onboardingActive=true;SettingsPanel.onboarding(this,true);return;}
+   prefs.edit().putBoolean("suite-onboarding-complete",true).apply();
+  }
+  if(CrashLog.offerPending(this))return;
+  if(updates!=null)updates.automatic();
+ }
+ void finishOnboarding(){prefs.edit().putBoolean("suite-onboarding-complete",true).apply();onboardingActive=false;getWindow().getDecorView().post(this::firstLaunchOrChecks);}
+ protected void onPause(){resumed=false;if(updates!=null)updates.detach();super.onPause();}
  protected void onDestroy(){if(explore!=null)explore.close();super.onDestroy();}
  public void onRequestPermissionsResult(int code,String[] perms,int[] results){super.onRequestPermissionsResult(code,perms,results);if(code==51)explore.permission();}
  public void onConfigurationChanged(android.content.res.Configuration c){super.onConfigurationChanged(c);if(tab==5)render();}
@@ -229,13 +239,11 @@ public class MainActivity extends Activity {
  void more(){
   label(body,"Datos y preferencias",24,true);stamp();if(net!=null)label(body,net.stops.size()+" paradas · "+net.lines.size()+" variantes",16,false);
   if(!busy)button(body,"Actualizar "+names()[p],R.drawable.mv_reloj,()->load(true));
-  button(body,updates.label(),R.drawable.mv_reloj,()->updates.show());
-  button(body,"Tema",R.drawable.mv_luna,()->new AlertDialog.Builder(this).setItems(new String[]{"Automático","Claro","Oscuro","AMOLED"},(d,i)->{prefs.edit().putInt("theme",i).apply();render();}).show());
-  button(body,"Idioma",R.drawable.mv_mas,()->new AlertDialog.Builder(this).setItems(new String[]{"Español","Valencià","English"},(d,i)->{prefs.edit().putString("language",new String[]{"es","ca","en"}[i]).apply();recreate();}).show());
+  button(body,SettingsPanel.tr(this,"Ajustes","Settings","Configuració"),R.drawable.mv_mas,()->explore.settings());
   button(body,"Valenbisi · disponibilidad",R.drawable.mv_bici,()->Bikes.show(this));
   label(body,"Operadores y tarifas ↗",19,true);
   String[] links={"https://www.metrovalencia.es/","https://www.emtvalencia.es/","https://www.renfe.com/es/es/cercanias/cercanias-valencia","https://atmv.gva.es/"};
   int i=0;for(String s:new String[]{"Metrovalencia","EMT València","Renfe Cercanías","ATMV · SUMA"}){String u=links[i++];button(body,s,0,()->open(u));}
-  label(body,"MouVLC 2.0 beta · Independiente\nHorarios GTFS de FGV y MetroBus. Sin seguimiento. Favoritos y rutas recientes en este dispositivo. Las consultas externas utilizan Internet.",14,false);
+  label(body,"MouVLC "+SettingsPanel.build(this)+" · Independiente\nHorarios GTFS de FGV y MetroBus. Sin seguimiento. Favoritos y rutas recientes en este dispositivo. Las consultas externas utilizan Internet.",14,false);
  }
 }

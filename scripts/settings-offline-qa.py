@@ -1,0 +1,60 @@
+"""Only offline disposable emulator, settings UI via its real entry."""
+import re, subprocess, time, xml.etree.ElementTree as ET
+from pathlib import Path
+SERIAL='emulator-5554'; PACKAGE='es.koalasan.mouvlc.debug'
+def adb(*args,binary=False):
+ r=subprocess.run(['adb','-s',SERIAL,*args],capture_output=True,timeout=45,check=True)
+ return r.stdout if binary else r.stdout.decode(errors='replace').strip()
+assert adb('emu','avd','name').splitlines()[0]=='mouvlc-offline-settings-ci'
+assert adb('shell','settings','get','global','airplane_mode_on')=='1'
+def tree():
+ adb('shell','rm','-f','/data/local/tmp/mou-settings.xml')
+ adb('shell','uiautomator','dump','/data/local/tmp/mou-settings.xml')
+ root=ET.fromstring(adb('shell','cat','/data/local/tmp/mou-settings.xml'))
+ if any(n.get('package')=='android' and n.get('text')=="Pixel Launcher isn't responding" for n in root.iter('node')):
+  control=next((x for x in root.iter('node') if x.get('package')=='android' and x.get('text')=='Close app'),None)
+  if control is not None:tap(control);return tree()
+ return root
+def label(n):return (n.get('text') or '')+' '+(n.get('content-desc') or '')
+def locate(root,value,exact=False):return next((n for n in root.iter('node') if n.get('package')==PACKAGE and (value in [n.get('text'),n.get('content-desc')] if exact else value in label(n))),None)
+def tap(n):
+ assert n is not None
+ x1,y1,x2,y2=map(int,re.findall(r'\d+',n.get('bounds','')))
+ adb('shell','input','tap',str((x1+x2)//2),str((y1+y2)//2));time.sleep(.4)
+def wait(value,exact=False,t=35):
+ end=time.monotonic()+t
+ while time.monotonic()<end:
+  try:
+   n=locate(tree(),value,exact)
+   if n is not None:return n
+  except subprocess.CalledProcessError: pass
+  time.sleep(.5)
+ raise RuntimeError('Missing UI '+value)
+def scroll(value,limit=25):
+ for _ in range(limit):
+  root=tree();n=locate(root,value)
+  if n is not None:return n
+  group=next((x for x in root.iter('node') if x.get('package')==PACKAGE and x.get('scrollable')=='true'),None)
+  assert group is not None
+  x1,y1,x2,y2=map(int,re.findall(r'\d+',group.get('bounds','')));mid=(y1+y2)//2;distance=max(150,(y2-y1)//4)
+  adb('shell','input','swipe',str((x1+x2)//2),str(mid+distance//2),str((x1+x2)//2),str(mid-distance//2),'650');time.sleep(.4)
+ raise RuntimeError('Missing setting '+value)
+def snap(name):Path('settings-qa/'+name+'.png').write_bytes(adb('exec-out','screencap','-p',binary=True))
+def settings():
+ tap(wait('Más',True));tap(wait('Ajustes',True));wait('Personaliza MouVLC')
+try:
+ wait('Bienvenido a MouVLC');snap('welcome');tap(wait('Más tarde',True))
+ settings();snap('settings-light')
+ tap(wait('Tema',True));tap(wait('Oscuro',True));wait('Personaliza MouVLC')
+ assert locate(tree(),'Oscuro') is not None;snap('settings-dark')
+ tap(scroll('Buscar actualizaciones'));wait('Versión de prueba independiente');snap('update-channel');tap(wait('Cerrar',True))
+ tap(scroll('Diagnóstico local'));wait('No contiene ubicaciones');snap('diagnostics');tap(wait('Cerrar',True))
+ tap(scroll('Acerca de MouVLC'));wait('Nicolás Rivas');snap('about');assert locate(tree(),'2.0.2-dev') is not None
+ adb('shell','input','keyevent','KEYCODE_BACK');wait('Personaliza MouVLC')
+ adb('shell','input','keyevent','KEYCODE_BACK');wait('Más',True)
+ settings();assert locate(tree(),'Oscuro') is not None
+ print('PASS welcome optional, real More > Settings, theme persisted, diagnostics privacy, update debug channel, About maintainer and installed build, back to map, offline')
+except Exception:
+ try:Path('settings-qa/failure.xml').write_text(ET.tostring(tree(),encoding='unicode'));snap('failure')
+ except Exception:pass
+ raise
