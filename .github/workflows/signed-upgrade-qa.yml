@@ -1,5 +1,7 @@
 name: MouVLC signed offline upgrade QA
 on:
+  push:
+    branches: [suite/mouvlc-signed-qa-202]
   workflow_dispatch:
     inputs:
       signed_run:
@@ -24,7 +26,7 @@ jobs:
       - name: Fetch and verify exact signed candidate and old release
         env:
           GH_TOKEN: ${{ github.token }}
-          SIGNED_RUN: ${{ inputs.signed_run }}
+          SIGNED_RUN: ${{ inputs.signed_run || '53324961122' }}
           SOURCE: 76f5e42c4082c9532e5e6d472fcec566e59f62ae
         run: |
           set -euo pipefail

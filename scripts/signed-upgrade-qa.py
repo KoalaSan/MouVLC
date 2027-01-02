@@ -65,7 +65,7 @@ try:
  adb('shell','input','keyevent','KEYCODE_BACK');wait('Más',True)
  tap(wait('Más',True));tap(wait('Lugares guardados'));wait('QA Demo');snap('saved-place')
  adb('shell','input','keyevent','KEYCODE_BACK');wait('Más',True)
- tap(wait('Más',True));tap(wait('Transporte público',True));wait('QA Inicio',t=45);snap('legacy-gtfs-cache')
+ tap(wait('Más',True));tap(wait('Transporte público',True));tap(scroll('Abrir copia local'));wait('Abrir copia local',t=45);tap(wait('Inicio',True));wait('QA Inicio',t=45);snap('legacy-gtfs-cache')
  print('PASS signed upgrade UI: no welcome repeat, dark theme, production update offline failure/retry, maintainer/Apache, saved place, synthetic cached GTFS')
 except Exception:
  try:Path('evidence/failure.xml').write_text(ET.tostring(tree(),encoding='unicode'));snap('failure')
