@@ -37,7 +37,7 @@ class Explore {
   }
   return net;
  }
- Street map;FrameLayout root;LinearLayout panel,top,navHud;TextView prompt,guide,metrics;
+ Street map;FrameLayout root,navHud;LinearLayout panel,top;TextView prompt,guide,metrics;
  TextView navPrimary,navAfter,navArrow,navSpeed,navLimit,navTime,navDist,navArrival,navMute,navCompass,navBoard;LinearLayout navSpeedCard;
  boolean boardState;
  final String[] modes={"Coche","Moto","Bici","A pie","Bus / metro","Tren"};
@@ -207,34 +207,35 @@ class Explore {
   v.setContentDescription(text);if(icon!=0){android.graphics.drawable.Drawable dr=a.getDrawable(icon).mutate();dr.setTint(Color.WHITE);v.setCompoundDrawablesWithIntrinsicBounds(null,dr,null,null);v.setCompoundDrawablePadding(dp(3));}
   v.setOnClickListener(x->run.run());return v;
  }
+ // The HUD is a single overlay; controls must never be attached to both root and HUD.
+ void hudFloat(View v,int w,int h,int g,int x,int y){
+  FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(w,h,g);lp.setMargins(dp(x),dp(y),dp(x),dp(y));navHud.addView(v,lp);v.setElevation(dp(4));
+ }
  /** Turn-by-turn navigation HUD over the map, inspired by Google Maps but on real GPS and OSM data. */
  void buildNavHud(){
-  navHud=a.box(false);navHud.setVisibility(View.GONE);navHud.setClickable(false);
+  navHud=new FrameLayout(a);navHud.setVisibility(View.GONE);navHud.setClickable(false);root.addView(navHud,-1,-1);
   LinearLayout banner=a.box(true);banner.setBackground(a.shape(0xff006354,24));banner.setPadding(dp(14),dp(14),dp(14),dp(14));
-  banner.setElevation(dp(6));floatView(banner,land()?dp(360):-1,-2,Gravity.TOP|Gravity.START,10,8);
+  banner.setElevation(dp(6));hudFloat(banner,land()?dp(360):-1,-2,Gravity.TOP|Gravity.START,10,8);
   navArrow=new TextView(a);navArrow.setText("↑");navArrow.setTextSize(40);navArrow.setTextColor(Color.WHITE);
   navArrow.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));navArrow.setGravity(Gravity.CENTER);navArrow.setContentDescription("Maniobra");
   banner.addView(navArrow,dp(62),-1);
   LinearLayout words=a.box(false);banner.addView(words,new LinearLayout.LayoutParams(0,-2,1f));
   navPrimary=a.label(words,"Preparando guía…",24,true);navPrimary.setTextColor(Color.WHITE);navPrimary.setMaxLines(2);
   navAfter=a.label(words,"",14,false);navAfter.setTextColor(0xffc9efe7);
-  navHud.addView(banner);
-  LinearLayout side=a.box(false);side.setClickable(false);floatView(side,-2,-2,Gravity.TOP|Gravity.END,10,8);
+  LinearLayout side=a.box(false);side.setClickable(false);hudFloat(side,-2,-2,Gravity.TOP|Gravity.END,10,8);
   navCompass=navBtn(R.drawable.nav_arrow,"N",()->{follow=!follow;if(follow&&Guide.fix!=null)map.center(Guide.fix.getLatitude(),Guide.fix.getLongitude(),17);sync();});side.addView(navCompass,-1,dp(50));
   side.addView(navBtn(R.drawable.nav_search,"",()->search(false,"")),-1,dp(50));
   navMute=navBtn(0,yes("silent")?"🔇":"🔊",()->{prefs.edit().putBoolean("silent",!yes("silent")).apply();navMute.setText(yes("silent")?"🔇":"🔊");toast(yes("silent")?"Avisos silenciados":"Avisos activados");});side.addView(navMute,-1,dp(50));
   side.addView(navBtn(R.drawable.nav_left,"",zones::layers),-1,dp(50));
-  navHud.addView(side);
   navSpeedCard=a.box(false);navSpeedCard.setBackground(a.shape(0xdd0b1620,26));navSpeedCard.setPadding(dp(12),dp(6),dp(12),dp(6));
-  floatView(navSpeedCard,-2,-2,Gravity.BOTTOM|Gravity.START,10,land()?10:108);
+  hudFloat(navSpeedCard,-2,-2,Gravity.BOTTOM|Gravity.START,10,land()?10:108);
   navSpeed=a.label(navSpeedCard,"--",26,true);navSpeed.setTextColor(Color.WHITE);
   a.label(navSpeedCard,"km/h",11,false).setTextColor(0xffbacbd9);
   navLimit=a.label(navSpeedCard,"",11,true);navLimit.setTextColor(0xffbacbd9);
-  navHud.addView(navSpeedCard);
   TextView report=navBtn(0,"⚠ Notificar",()->a.open("https://www.dgt.es/conoce-el-estado-del-trafico/informacion-e-incidencias-de-trafico/"));
-  floatView(report,-2,-2,Gravity.BOTTOM|Gravity.END,10,land()?10:108);navHud.addView(report);
+  hudFloat(report,-2,-2,Gravity.BOTTOM|Gravity.END,10,land()?10:108);
   LinearLayout eta=a.box(true);eta.setBackground(a.shape(0xff0b0d10,28));eta.setPadding(dp(10),dp(6),dp(10),dp(6));
-  floatView(eta,land()?dp(340):-1,-2,Gravity.BOTTOM|Gravity.START,8,6);
+  hudFloat(eta,land()?dp(340):-1,-2,Gravity.BOTTOM|Gravity.START,8,6);
   TextView close=new TextView(a);close.setText("×");close.setTextSize(28);close.setTextColor(Color.WHITE);close.setGravity(Gravity.CENTER);
   close.setContentDescription("Finalizar navegación");close.setOnClickListener(v->a.stopService(new Intent(a,Guide.class)));eta.addView(close,dp(50),dp(56));
   LinearLayout info=a.box(false);eta.addView(info,new LinearLayout.LayoutParams(0,-2,1f));
@@ -243,13 +244,12 @@ class Explore {
   navDist=a.label(sub,"",13,true);navDist.setTextColor(Color.WHITE);
   navArrival=a.label(sub,"",13,false);navArrival.setTextColor(0xffbacbd9);
   TextView details=navBtn(0,"✦",this::steps);details.setMinWidth(dp(48));eta.addView(details,dp(52),dp(56));
-  navHud.addView(eta);
   navBoard=new TextView(a);navBoard.setText("✓ He subido");navBoard.setTextSize(15);
   navBoard.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));navBoard.setTextColor(Color.WHITE);
   navBoard.setGravity(Gravity.CENTER);navBoard.setMinHeight(dp(50));navBoard.setBackground(a.shape(0xff006354,26));
   navBoard.setContentDescription("Confirmar que has subido al vehículo");
   navBoard.setOnClickListener(v->a.startService(new Intent(a,Guide.class).setAction("BOARD")));
-  floatView(navBoard,dp(160),-2,Gravity.BOTTOM|Gravity.START,10,land()?70:168);navHud.addView(navBoard);
+  hudFloat(navBoard,dp(160),-2,Gravity.BOTTOM|Gravity.START,10,land()?70:168);
  }
  void show(){
   Guide.listener=callback;
@@ -277,7 +277,7 @@ class Explore {
    else{
     if(Guide.roads!=null&&Guide.roads.area!=null&&start==null&&end==null)zones.frame(Guide.roads.area);
     else map.fit();
-    if(start==null&&!autoLocationStarted&&!locating&&zones.stored().isEmpty()){
+    if(start==null&&!autoLocationStarted&&!locating&&zones.stored().isEmpty()&&hasLocation()){
      autoLocationStarted=true;
      navigation=false;
      gps();
