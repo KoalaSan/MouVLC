@@ -27,10 +27,13 @@ final class WelcomeFlow {
   scroll=new ScrollView(a);scroll.setFillViewport(true);body=col();body.setPadding(d(20),d(8),d(20),d(16));scroll.addView(body,-1,-2);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
   footer=col();footer.setPadding(d(20),d(6),d(20),d(12));root.addView(footer,-1,-2);
   dialog.setContentView(root);dialog.setCancelable(true);
-  dialog.setOnDismissListener(v->{if(first&&a.onboardingActive)a.finishOnboarding();});
+  dialog.setOnDismissListener(v->{if(a.welcomeDialog==dialog)a.welcomeDialog=null;
+   if(a.destroying){a.onboardingActive=false;return;}
+   if(first&&a.onboardingActive)a.finishOnboarding();else{a.onboardingActive=false;a.getWindow().getDecorView().post(a::firstLaunchOrChecks);}
+  });
  }
- static void show(MainActivity a,boolean first){if(!Guide.active&&!a.isFinishing()&&!a.isDestroyed())new WelcomeFlow(a,first).open();}
- private void open(){draw();dialog.show();Window w=dialog.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setLayout(-1,-1);w.setStatusBarColor(surface);w.setNavigationBarColor(surface);w.getDecorView().setSystemUiVisibility(a.dark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);}root.requestApplyInsets();}
+ static void show(MainActivity a,boolean first){if(!Guide.active&&!a.isFinishing()&&!a.isDestroyed()&&!a.destroying){a.onboardingActive=true;new WelcomeFlow(a,first).open();}}
+ private void open(){draw();a.welcomeDialog=dialog;dialog.show();Window w=dialog.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setLayout(-1,-1);w.setStatusBarColor(surface);w.setNavigationBarColor(surface);w.getDecorView().setSystemUiVisibility(a.dark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);}root.requestApplyInsets();}
  private String t(String es,String en,String ca){return SettingsPanel.tr(a,es,en,ca);}
  private int d(int n){return a.dp(n);}
  private LinearLayout col(){LinearLayout l=new LinearLayout(a);l.setOrientation(LinearLayout.VERTICAL);return l;}

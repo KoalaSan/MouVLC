@@ -2,7 +2,6 @@ package com.buddyapps.appandroid;
 import android.animation.ValueAnimator;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.os.SystemClock;
 import android.view.*;
 import android.widget.*;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -19,7 +18,7 @@ final class LaunchSplash {
   overlay.setBackgroundColor(PAPER);overlay.setClickable(true);overlay.setFocusable(true);
   overlay.setElevation(a.dp(30));overlay.setContentDescription("MouVLC");
   LinearLayout hero=new LinearLayout(a);hero.setOrientation(LinearLayout.VERTICAL);hero.setGravity(Gravity.CENTER);hero.setPadding(a.dp(24),a.dp(24),a.dp(24),a.dp(24));
-  ImageView icon=new ImageView(a);icon.setImageResource(R.mipmap.mouvlc_nocturne);icon.setContentDescription("MouVLC");hero.addView(icon,a.dp(120),a.dp(120));
+  ImageView icon=new ImageView(a);icon.setImageResource(R.mipmap.mouvlc_nocturne);icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);hero.addView(icon,a.dp(120),a.dp(120));
   TextView title=new TextView(a);title.setText("MouVLC");title.setGravity(Gravity.CENTER);title.setTextColor(GREEN);title.setTextSize(34);title.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));hero.addView(title,-1,-2);
   TextView subtitle=new TextView(a);subtitle.setText(SettingsPanel.tr(a,"Navegación a tu ritmo","Navigation at your pace","Navega al teu ritme"));subtitle.setTextColor(LILAC);subtitle.setGravity(Gravity.CENTER);subtitle.setTextSize(16);hero.addView(subtitle,-1,-2);
   FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER);overlay.addView(hero,lp);
@@ -33,7 +32,7 @@ final class LaunchSplash {
  static boolean dismiss(MainActivity a){
   View overlay=a.launchOverlay;if(overlay==null)return false;a.launchOverlay=null;overlay.animate().cancel();
   if(overlay.getParent() instanceof ViewGroup)((ViewGroup)overlay.getParent()).removeView(overlay);
-  if(!a.isDestroyed()&&!a.isFinishing())a.getWindow().getDecorView().post(a::firstLaunchOrChecks);
+  if(!a.destroying&&!a.isDestroyed()&&!a.isFinishing())a.getWindow().getDecorView().post(a::firstLaunchOrChecks);
   return true;
  }
 }

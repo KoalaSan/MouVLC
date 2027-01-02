@@ -14,9 +14,9 @@ import java.time.format.DateTimeFormatter;
 import static com.buddyapps.appandroid.Network.*;
 
 public class MainActivity extends Activity {
- Explore explore; SuiteUpdates updates; boolean resumed,onboardingActive,diagnosticOfferActive; View launchOverlay;
+ Explore explore; SuiteUpdates updates; boolean resumed,onboardingActive,diagnosticOfferActive,destroying; View launchOverlay; Dialog welcomeDialog;
  protected void onResume(){super.onResume();resumed=true;getWindow().getDecorView().post(this::firstLaunchOrChecks);}
- void firstLaunchOrChecks(){if(launchOverlay!=null||!resumed||isFinishing()||isDestroyed()||Guide.active||onboardingActive||diagnosticOfferActive)return;
+ void firstLaunchOrChecks(){if(destroying||launchOverlay!=null||!resumed||isFinishing()||isDestroyed()||Guide.active||onboardingActive||diagnosticOfferActive)return;
   if(!prefs.getBoolean("suite-onboarding-complete",false)){
    boolean fresh=false;try{android.content.pm.PackageInfo info=getPackageManager().getPackageInfo(getPackageName(),0);fresh=info.firstInstallTime==info.lastUpdateTime;}catch(Exception ignored){}
    if(fresh){onboardingActive=true;SettingsPanel.onboarding(this,true);return;}
@@ -27,7 +27,7 @@ public class MainActivity extends Activity {
  }
  void finishOnboarding(){prefs.edit().putBoolean("suite-onboarding-complete",true).apply();onboardingActive=false;getWindow().getDecorView().post(this::firstLaunchOrChecks);}
  protected void onPause(){resumed=false;if(updates!=null)updates.detach();super.onPause();}
- protected void onDestroy(){LaunchSplash.dismiss(this);if(explore!=null)explore.close();super.onDestroy();}
+ protected void onDestroy(){destroying=true;if(welcomeDialog!=null)welcomeDialog.dismiss();LaunchSplash.dismiss(this);if(explore!=null)explore.close();super.onDestroy();}
  public void onRequestPermissionsResult(int code,String[] perms,int[] results){super.onRequestPermissionsResult(code,perms,results);if(code==51)explore.permission();}
  public void onConfigurationChanged(android.content.res.Configuration c){super.onConfigurationChanged(c);if(tab==5)render();}
  SharedPreferences prefs; Network net;Stop from,to;int p,tab,ink,bg,card,blue;boolean busy,before,dark,change;int margin=6;String error="";int appliedTheme=-1;
