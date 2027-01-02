@@ -100,7 +100,7 @@ final class SettingsPanel {
   nav(R.drawable.mv_mas,t("Privacidad","Privacy","Privacitat"),t("Permisos, mapas y consultas externas","Permissions, maps and external requests","Permisos, mapes i consultes externes"),()->privacy(a));
   group(t("Acerca de","About","Quant a"));
   nav(R.drawable.mv_logo,t("Acerca de MouVLC","About MouVLC","Quant a MouVLC"),build(a),()->new SettingsPanel(a).about());
-  nav(R.drawable.mv_inicio,t("Guía de inicio","Getting started","Guia d'inici"),null,()->onboarding(a,false));
+  nav(R.drawable.mv_inicio,t("Guía de inicio","Getting started","Guia d'inici"),null,()->{dialog.dismiss();onboarding(a,false);});
   dialog.setOnDismissListener(x->{if(routeChanged&&!Guide.active&&a.explore.route!=null)a.explore.plan();});
  }
  void about(){
@@ -130,16 +130,5 @@ final class SettingsPanel {
    "Sense compte, anuncis ni analítica. La guia GPS usa la ubicació fins que la finalitzes. Les tessel·les visibles revelen la zona i la IP al proveïdor; les consultes en línia demanen consentiment quan correspon. El diagnòstic i les actualitzacions no inclouen favorits, historial ni ubicacions."))
    .setPositiveButton(tr(a,"Entendido","OK","Entés"),null).show();
  }
- static void onboarding(MainActivity a,boolean first){
-  if(Guide.active)return;
-  String es="Busca un destino o mantén pulsado el mapa. Elige coche, moto, bici, a pie o transporte público. Los mapas y horarios sin conexión se gestionan desde Más > Ajustes.\n\nLa ubicación se solicita al pulsar «Mi ubicación» o iniciar una guía. No necesitas cuenta. Las rutas y horarios son orientativos.";
-  String en="Search a destination or hold the map. Choose car, motorcycle, bicycle, walking or public transport. Manage offline maps and timetables from More > Settings.\n\nLocation is requested when you tap My location or start guidance. No account is needed. Routes and schedules are estimates.";
-  String ca="Busca una destinació o mantín premut el mapa. Tria cotxe, moto, bici, a peu o transport públic. Gestiona mapes i horaris sense connexió des de Més > Configuració.\n\nLa ubicació es demana en tocar La meua ubicació o iniciar una guia. No cal compte. Les rutes i horaris són orientatius.";
-  AlertDialog d=new AlertDialog.Builder(a).setTitle(tr(a,"Bienvenido a MouVLC","Welcome to MouVLC","Benvingut a MouVLC")).setMessage(tr(a,es,en,ca))
-   .setPositiveButton(tr(a,"Empezar","Get started","Comença"),(x,i)->{if(first)a.finishOnboarding();})
-   .setNeutralButton(tr(a,"Ajustes","Settings","Configuració"),(x,i)->{if(first)a.finishOnboarding();new SettingsPanel(a).show();}).create();
-  d.setIcon(a.getApplicationInfo().icon);d.setCancelable(true);
-  if(first)d.setOnDismissListener(x->{if(a.onboardingActive)a.finishOnboarding();});
-  d.setButton(DialogInterface.BUTTON_NEGATIVE,tr(a,"Más tarde","Later","Més tard"),(x,i)->{if(first)a.finishOnboarding();});d.show();
- }
+ static void onboarding(MainActivity a,boolean first){WelcomeFlow.show(a,first);}
 }

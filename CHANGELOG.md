@@ -1,3 +1,9 @@
+# MouVLC 2.0.3 (candidato)
+
+- Inicio Nocturne breve por lanzamiento frío, con movimiento reducido y bienvenida opcional por pasos. Preferencias sólo al pulsar Empezar; no se repite al actualizar.
+- Ajustes y panel de actualización GitHub con hero de estado, compilación, tamaño, novedades, velocidad basada en bytes/tiempo real, cancelar/reintentar/más tarde e instalación explícita y verificada. Sin descargas descartadas silenciosamente en segundo plano.
+- Conserva paquete/certificado, diagnóstico local, navegación/GTFS y condiciones de terceros de 2.0.2. No se amplían fuentes ni se hace tráfico de prueba real. Código propio Apache-2.0 y datos separados.
+
 2.0.0-beta1 · Nueva portada de navegación nativa, búsqueda local, red metropolitana parcial, cuatro perfiles, servicio GPS, avisos y acceso al módulo de transporte de 0.3.1.
 # MouVLC 2.0 beta 2
 - Idioma persistente: español, valenciano e inglés.

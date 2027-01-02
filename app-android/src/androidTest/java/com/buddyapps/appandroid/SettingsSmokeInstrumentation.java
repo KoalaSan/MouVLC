@@ -37,6 +37,17 @@ public final class SettingsSmokeInstrumentation extends Instrumentation {
   }
   return f;
  }
+ interface UiWork {void run()throws Exception;}
+ private void ui(UiWork work)throws Exception{
+  final Throwable[] problem={null};
+  runOnMainSync(()->{try{work.run();}catch(Throwable ex){problem[0]=ex;}});
+  if(problem[0]!=null)throw new AssertionError(problem[0]);waitForIdleSync();
+ }
+ private void capture(MainActivity activity,String name)throws Exception{
+  waitForIdleSync();SystemClock.sleep(220);
+  android.graphics.Bitmap image=getUiAutomation().takeScreenshot();require(image!=null,"screenshot "+name);
+  try(java.io.FileOutputStream out=new java.io.FileOutputStream(new java.io.File(activity.getCacheDir(),name+".png"))){require(image.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out),"screenshot encoded");}finally{image.recycle();}
+ }
  @Override public void onStart(){
   Bundle result=new Bundle();MainActivity a=null;
   try{
@@ -49,29 +60,41 @@ public final class SettingsSmokeInstrumentation extends Instrumentation {
    long until=SystemClock.elapsedRealtime()+30000;
    while(Guide.roads==null&&SystemClock.elapsedRealtime()<until)SystemClock.sleep(100);
    require(Guide.roads!=null && Guide.roads.portals("Calle Bétera 11 Burjassot",39.47,-.38).isEmpty(),"base map loaded without Catastro");
-   require(!Guide.roads.search(Roads.approximateStreet("Bétera 11 Burjassot"),39.47,-.38).isEmpty(),"offline approximate street search");final Throwable[] failure={null};
-   runOnMainSync(()->{
-    try{
-     require(activity.explore.navHud!=null && activity.explore.navHud.getParent()==activity.explore.root && activity.explore.navHud.getVisibility()==View.GONE,"inactive navigation HUD attached once and hidden");
-     for(int i=0;i<activity.explore.navHud.getChildCount();i++)require(activity.explore.navHud.getChildAt(i).getParent()==activity.explore.navHud,"navigation HUD single-parent child");
-     Class<?> release=Class.forName("com.buddyapps.appandroid.SuiteUpdates$Release");Constructor<?> constructor=release.getDeclaredConstructors()[0];constructor.setAccessible(true);
-     Object r=constructor.newInstance("v2.0.3","2.0.3","MouVLC-v2.0.3.apk",new String(new char[64]).replace('\0','a'),30L,100L,"Notas sintéticas");
-     SuiteUpdates u=activity.updates;invoke(u,"offer",new Class<?>[]{release},r);
-     ArrayList<String> shown=panel(u);require(contains(shown,"2.0.3")&&contains(shown,"Notas sintéticas")&&contains(shown,"100 bytes")&&contains(shown,"Actualizar ahora")&&contains(shown,"Más tarde"),"offer version, notes, size, actions");
-     invoke(u,"renderDownload",new Class<?>[]{release},r);invoke(u,"progress",new Class<?>[]{release,long.class,boolean.class},r,50L,false);
-     require(contains(panel(u),"50% · 50 / 100 bytes"),"real progress renderer");
-     invoke(u,"progress",new Class<?>[]{release,long.class,boolean.class},r,100L,true);require(contains(panel(u),"Verificando"),"verification state");
-     invoke(u,"rejected",new Class<?>[]{release},r);require(contains(panel(u),"Reintentar"),"error retry");
-     invoke(u,"verified",new Class<?>[]{java.io.File.class,release},new java.io.File(activity.getCacheDir(),"unused-synthetic.apk"),r);
-     require(contains(panel(u),"Android te pedirá confirmar")&&contains(panel(u),"Instalar"),"explicit installation action");
-     u.detach();
-     for(int i=0;i<10;i++)CrashLog.record(activity,new IllegalStateException("synthetic private route 39.1234, -0.1234"));
-     require(CrashLog.history(activity).length()==8,"bounded crash history");
-     String report=CrashLog.report(activity);require(!report.contains("synthetic")&&!report.contains("39.1234")&&!report.contains("-0.1234"),"no location or message in report");
-     target.getSharedPreferences("mouvlc-diagnostics",0).edit().clear().commit();
-    }catch(Throwable ex){failure[0]=ex;}
+   require(!Guide.roads.search(Roads.approximateStreet("Bétera 11 Burjassot"),39.47,-.38).isEmpty(),"offline approximate street search");
+   long launchUntil=SystemClock.elapsedRealtime()+5000;final boolean[] launched={false};
+   while(!launched[0]&&SystemClock.elapsedRealtime()<launchUntil){runOnMainSync(()->launched[0]=activity.launchOverlay==null);if(!launched[0])SystemClock.sleep(100);}
+   require(launched[0]&&!LaunchSplash.shouldPlay(),"cold splash completed once");
+   ui(()->{
+    require(activity.explore.navHud!=null && activity.explore.navHud.getParent()==activity.explore.root && activity.explore.navHud.getVisibility()==View.GONE,"inactive navigation HUD attached once and hidden");
+    for(int i=0;i<activity.explore.navHud.getChildCount();i++)require(activity.explore.navHud.getChildAt(i).getParent()==activity.explore.navHud,"navigation HUD single-parent child");
    });
-   if(failure[0]!=null)throw new AssertionError(failure[0]);
+   Class<?> release=Class.forName("com.buddyapps.appandroid.SuiteUpdates$Release");Constructor<?> constructor=release.getDeclaredConstructors()[0];constructor.setAccessible(true);
+   Object r=constructor.newInstance("v2.0.4","2.0.4","MouVLC-2.0.4.apk",new String(new char[64]).replace('\0','a'),31L,100L,"Notas sintéticas");
+   SuiteUpdates u=activity.updates;
+   ui(()->{
+    invoke(u,"offer",new Class<?>[]{release},r);
+    ArrayList<String> shown=panel(u);require(contains(shown,"2.0.4")&&contains(shown,"Notas sintéticas")&&contains(shown,"100 bytes")&&contains(shown,"Actualizar ahora")&&contains(shown,"Más tarde")&&contains(shown,"Disponible"),"offer hero/version, notes, size, actions");
+   });capture(activity,"qa-update-offer");
+   ui(()->{
+    invoke(u,"renderDownload",new Class<?>[]{release},r);
+    Field started=SuiteUpdates.class.getDeclaredField("downloadStartedAt");started.setAccessible(true);started.setLong(u,SystemClock.elapsedRealtime()-1000);
+    invoke(u,"progress",new Class<?>[]{release,long.class,boolean.class},r,50L,false);
+    require(contains(panel(u),"50% · 50 / 100 bytes")&&contains(panel(u),"Velocidad:")&&contains(panel(u),"Cancelar descarga"),"real progress renderer and speed/cancel");
+   });capture(activity,"qa-update-progress");
+   ui(()->{invoke(u,"progress",new Class<?>[]{release,long.class,boolean.class},r,100L,true);require(contains(panel(u),"Verificando actualización")&&contains(panel(u),"SHA-256")&&!contains(panel(u),"Descargando"),"verification hero and state");});capture(activity,"qa-update-verify");
+   ui(()->{invoke(u,"rejected",new Class<?>[]{release},r);require(contains(panel(u),"Reintentar"),"error retry");});capture(activity,"qa-update-error");
+   ui(()->{
+    invoke(u,"verified",new Class<?>[]{java.io.File.class,release},new java.io.File(activity.getCacheDir(),"unused-synthetic.apk"),r);
+    require(contains(panel(u),"Android te pedirá confirmar")&&contains(panel(u),"Instalar"),"explicit installation action");
+   });capture(activity,"qa-update-install");
+   ui(()->{
+    Field active=SuiteUpdates.class.getDeclaredField("downloadActive");active.setAccessible(true);Field cancelled=SuiteUpdates.class.getDeclaredField("cancelRequested");cancelled.setAccessible(true);
+    active.setBoolean(u,true);cancelled.setBoolean(u,false);u.detach();require(cancelled.getBoolean(u),"cancel signal on closing active download");active.setBoolean(u,false);cancelled.setBoolean(u,false);
+    for(int i=0;i<10;i++)CrashLog.record(activity,new IllegalStateException("synthetic private route 39.1234, -0.1234"));
+    require(CrashLog.history(activity).length()==8,"bounded crash history");
+    String report=CrashLog.report(activity);require(!report.contains("synthetic")&&!report.contains("39.1234")&&!report.contains("-0.1234"),"no location or message in report");
+    target.getSharedPreferences("mouvlc-diagnostics",0).edit().clear().commit();
+   });
    java.io.File zip=syntheticZip(activity);
    runOnMainSync(()->activity.onActivityResult(713,Activity.RESULT_OK,new Intent().setData(android.net.Uri.fromFile(zip))));
    final boolean[] done={false};
@@ -85,7 +108,7 @@ public final class SettingsSmokeInstrumentation extends Instrumentation {
    require(targetFile.isFile()&&targetFile.length()==zip.length(),"valid local GTFS persisted");
    zip.delete();
 
-   result.putString("stream","PASS offer, bytes/percent, verify, rejected/retry, install confirmation, bounded privacy-safe crash summaries, synthetic local GTFS import; synthetic only.\n");finish(Activity.RESULT_OK,result);
+   result.putString("stream","PASS cold splash, offer, bytes/percent/speed/cancel, verify, rejected/retry, install confirmation, bounded privacy-safe crash summaries, synthetic local GTFS import; synthetic only.\n");finish(Activity.RESULT_OK,result);
   }catch(Throwable ex){result.putString("stream","FAIL "+android.util.Log.getStackTraceString(ex));finish(Activity.RESULT_CANCELED,result);}
  }
 }

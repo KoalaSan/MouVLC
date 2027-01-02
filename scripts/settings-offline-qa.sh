@@ -20,4 +20,5 @@ a logcat -d -b crash > settings-qa/startup-crash.txt || true
 python3 scripts/settings-offline-qa.py
 a install app-android/build/outputs/apk/androidTest/debug/app-android-debug-androidTest.apk
 a shell am instrument -w es.koalasan.mouvlc.debug.test/com.buddyapps.appandroid.SettingsSmokeInstrumentation | tee settings-qa/instrumentation.txt
-grep -F 'PASS offer, bytes/percent, verify, rejected/retry, install confirmation, bounded privacy-safe crash summaries' settings-qa/instrumentation.txt
+grep -F 'PASS cold splash, offer, bytes/percent/speed/cancel, verify, rejected/retry, install confirmation, bounded privacy-safe crash summaries' settings-qa/instrumentation.txt
+for name in qa-update-offer qa-update-progress qa-update-verify qa-update-error qa-update-install; do a exec-out run-as es.koalasan.mouvlc.debug cat cache/$name.png > settings-qa/$name.png; test -s settings-qa/$name.png; done
