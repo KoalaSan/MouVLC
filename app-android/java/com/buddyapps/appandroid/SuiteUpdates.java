@@ -30,7 +30,7 @@ final class SuiteUpdates {
  private Dialog panel; private LinearLayout content; private Release offered; private TextView progressLabel; private ProgressBar progress;
  private boolean snoozeOnDismiss,downloadActive;
  private volatile boolean cancelRequested;private volatile HttpsURLConnection downloadConnection;
- private TextView speedLabel;private long downloadStartedAt;
+ private TextView speedLabel,heroState,sheetTitle;private long downloadStartedAt;
 
  private static final class Release {
   final String tag,version,apk,sha,notes;final long code,bytes;
@@ -54,8 +54,8 @@ final class SuiteUpdates {
   v.setTypeface(Typeface.create(bold?"sans-serif-medium":"sans-serif",Typeface.NORMAL));v.setPadding(0,d(4),0,d(4));return v;
  }
  private void snooze(Release r){if(r!=null)prefs.edit().putLong("dismissed_version",r.code).putLong("dismissed_at",System.currentTimeMillis()).apply();}
- private void cancelDownload(){if(downloadActive){cancelRequested=true;HttpsURLConnection c=downloadConnection;if(c!=null)new Thread(c::disconnect,"MouVLC-update-cancel").start();}}
- void detach(){cancelDownload();snoozeOnDismiss=false;if(panel!=null){Dialog d=panel;panel=null;d.dismiss();}offered=null;progressLabel=null;progress=null;speedLabel=null;}
+ private void cancelDownload(){if(downloadActive&&!cancelRequested){cancelRequested=true;HttpsURLConnection c=downloadConnection;if(c!=null)new Thread(c::disconnect,"MouVLC-update-cancel").start();}}
+ void detach(){cancelDownload();snoozeOnDismiss=false;if(panel!=null){Dialog d=panel;panel=null;d.dismiss();}offered=null;progressLabel=null;progress=null;speedLabel=null;heroState=null;sheetTitle=null;}
  private void sheet(String title,Release r,boolean dismissSnoozes){
   detach();offered=r;snoozeOnDismiss=dismissSnoozes;
   Dialog dialog=new Dialog(a);panel=dialog;dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -63,7 +63,7 @@ final class SuiteUpdates {
   GradientDrawable bg=new GradientDrawable();bg.setColor(a.dark?0xff18231d:0xfff5f8f5);float corner=d(26);bg.setCornerRadii(new float[]{corner,corner,corner,corner,0,0,0,0});root.setBackground(bg);
   LinearLayout head=new LinearLayout(a);head.setOrientation(LinearLayout.VERTICAL);head.setPadding(d(20),d(12),d(20),d(4));
   View handle=new View(a);handle.setBackground(a.shape(a.dark?0xffb5c7be:0xff4a5b52,3));LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(d(38),d(4));hp.gravity=Gravity.CENTER;head.addView(handle,hp);
-  TextView heading=text(title,23,true);heading.setPadding(0,d(12),0,d(8));head.addView(heading);root.addView(head,-1,-2);
+  TextView heading=text(title,23,true);sheetTitle=heading;heading.setPadding(0,d(12),0,d(8));head.addView(heading);root.addView(head,-1,-2);
   ScrollView scroll=new ScrollView(a);content=new LinearLayout(a);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(d(20),0,d(20),d(20));scroll.addView(content,-1,-2);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
   dialog.setContentView(root);dialog.setOnDismissListener(x->{if(panel==dialog){if(snoozeOnDismiss)snooze(offered);cancelDownload();panel=null;offered=null;progressLabel=null;progress=null;speedLabel=null;}});
   Window w=dialog.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setGravity(Gravity.BOTTOM);w.setDimAmount(.35f);}
@@ -80,7 +80,7 @@ final class SuiteUpdates {
   ImageView icon=new ImageView(a);icon.setImageResource(R.mipmap.mouvlc_nocturne);icon.setContentDescription("MouVLC");badge.addView(icon,d(58),d(58));
   LinearLayout labels=new LinearLayout(a);labels.setOrientation(LinearLayout.VERTICAL);labels.setPadding(d(12),0,0,0);
   TextView name=text("MouVLC",20,true);labels.addView(name);
-  TextView status=text(state,14,true);status.setTextColor(a.dark?0xffe1c2ff:0xff6d458b);labels.addView(status);
+  TextView status=text(state,14,true);heroState=status;status.setTextColor(a.dark?0xffe1c2ff:0xff6d458b);labels.addView(status);
   badge.addView(labels,new LinearLayout.LayoutParams(0,-2,1));box.addView(badge,-1,-2);
   TextView versions=text(r==null?current+" · "+installed:current+" → "+r.version,24,true);box.addView(versions);
   if(r!=null)box.addView(text(t("Compilación ","Build ","Compilació ")+r.code+" · "+r.bytes+" bytes",13,false));
@@ -150,6 +150,8 @@ final class SuiteUpdates {
  private void progress(Release r,long bytes,boolean verifying){
   if(panel==null||offered!=r||progressLabel==null||progress==null)return;
   progress.setProgress(UpdatePolicy.percent(bytes,r.bytes));
+  if(heroState!=null)heroState.setText(verifying?t("Verificando","Verifying","Verificant"):t("Descargando","Downloading","Descarregant"));
+  if(sheetTitle!=null)sheetTitle.setText(verifying?t("Verificando actualización","Verifying update","Verificant actualització"):t("Descargando actualización","Downloading update","Descarregant actualització"));
   progressLabel.setText(verifying?t("Verificando paquete y firma…","Verifying package and signature…","Verificant paquet i firma…"):UpdatePolicy.percent(bytes,r.bytes)+"% · "+bytes+" / "+r.bytes+" bytes");
   if(speedLabel!=null)speedLabel.setText(verifying?t("Comprobando SHA-256 y certificado","Checking SHA-256 and signing certificate","Comprovant SHA-256 i certificat"):speed(bytes,android.os.SystemClock.elapsedRealtime()-downloadStartedAt));
  }

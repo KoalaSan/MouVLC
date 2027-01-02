@@ -81,14 +81,15 @@ public final class SettingsSmokeInstrumentation extends Instrumentation {
     invoke(u,"progress",new Class<?>[]{release,long.class,boolean.class},r,50L,false);
     require(contains(panel(u),"50% · 50 / 100 bytes")&&contains(panel(u),"Velocidad:")&&contains(panel(u),"Cancelar descarga"),"real progress renderer and speed/cancel");
    });capture(activity,"qa-update-progress");
-   ui(()->{invoke(u,"progress",new Class<?>[]{release,long.class,boolean.class},r,100L,true);require(contains(panel(u),"Verificando")&&contains(panel(u),"SHA-256"),"verification state");});capture(activity,"qa-update-verify");
+   ui(()->{invoke(u,"progress",new Class<?>[]{release,long.class,boolean.class},r,100L,true);require(contains(panel(u),"Verificando actualización")&&contains(panel(u),"SHA-256")&&!contains(panel(u),"Descargando"),"verification hero and state");});capture(activity,"qa-update-verify");
    ui(()->{invoke(u,"rejected",new Class<?>[]{release},r);require(contains(panel(u),"Reintentar"),"error retry");});capture(activity,"qa-update-error");
    ui(()->{
     invoke(u,"verified",new Class<?>[]{java.io.File.class,release},new java.io.File(activity.getCacheDir(),"unused-synthetic.apk"),r);
     require(contains(panel(u),"Android te pedirá confirmar")&&contains(panel(u),"Instalar"),"explicit installation action");
    });capture(activity,"qa-update-install");
    ui(()->{
-    u.detach();
+    Field active=SuiteUpdates.class.getDeclaredField("downloadActive");active.setAccessible(true);Field cancelled=SuiteUpdates.class.getDeclaredField("cancelRequested");cancelled.setAccessible(true);
+    active.setBoolean(u,true);cancelled.setBoolean(u,false);u.detach();require(cancelled.getBoolean(u),"cancel signal on closing active download");active.setBoolean(u,false);cancelled.setBoolean(u,false);
     for(int i=0;i<10;i++)CrashLog.record(activity,new IllegalStateException("synthetic private route 39.1234, -0.1234"));
     require(CrashLog.history(activity).length()==8,"bounded crash history");
     String report=CrashLog.report(activity);require(!report.contains("synthetic")&&!report.contains("39.1234")&&!report.contains("-0.1234"),"no location or message in report");

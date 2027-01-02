@@ -55,8 +55,13 @@ def timetable_menu():
 def settings():
  tap(wait('Más',True));tap(wait('Ajustes',True));wait('Personaliza MouVLC')
 try:
- wait('Bienvenido a MouVLC');snap('welcome');tap(wait('Más tarde',True));wait('Más',True)
- adb('shell','am','force-stop',PACKAGE);adb('shell','am','start','-n',PACKAGE+'/com.buddyapps.appandroid.MainActivity');snap('cold-start');time.sleep(.7);wait('Más',True);assert locate(tree(),'Bienvenido a MouVLC') is None
+ wait('Bienvenido a MouVLC');snap('welcome');tap(wait('Continuar',True));wait('Tu mapa, a tu manera');tap(scroll('Oscuro'));tap(scroll('Callejero sin conexión'));tap(wait('Más tarde',True));wait('Más',True)
+ skipped=adb('shell','run-as',PACKAGE,'cat','shared_prefs/local.xml');assert 'name="theme" value="2"' not in skipped and 'name="offlineLayer" value="true"' not in skipped
+ adb('shell','am','force-stop',PACKAGE);adb('shell','settings','put','global','animator_duration_scale','1')
+ launch=subprocess.Popen(['adb','-s',SERIAL,'shell','am','start','-n',PACKAGE+'/com.buddyapps.appandroid.MainActivity'],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+ for frame in range(5):time.sleep(.08);snap('cold-start-'+str(frame))
+ launch.communicate(timeout=20);assert launch.returncode==0
+ adb('shell','settings','put','global','animator_duration_scale','0');time.sleep(.7);wait('Más',True);assert locate(tree(),'Bienvenido a MouVLC') is None
  timetable_menu();tap(wait('Importar ZIP GTFS autorizado'));wait('Elige sólo un ZIP');tap(wait('Cancelar',True));wait('Más',True)
  timetable_menu();wait('Importar ZIP GTFS autorizado');assert scroll('Solo importar') is not None;snap('gtfs-gate');adb('shell','input','keyevent','KEYCODE_BACK');wait('Más',True)
  settings();snap('settings-light')
