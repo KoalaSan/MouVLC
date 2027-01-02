@@ -255,11 +255,11 @@ class Explore {
  void show(){
   Guide.listener=callback;
   root=new FrameLayout(a);root.setBackgroundColor(a.bg);root.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i;});
-  map=new Street();root.addView(map,-1,-1);top=a.box(false);panel=a.box(false);panel.setBackground(a.shape(a.card,24));panel.setPadding(dp(12),0,dp(12),dp(10));
+  map=new Street();root.addView(map,-1,-1);top=a.box(false);top.setBackground(a.shape(overlayCard(),24));top.setPadding(dp(4),dp(3),dp(4),dp(3));panel=a.box(false);panel.setBackground(a.shape(overlayCard(),24));panel.setPadding(dp(12),0,dp(12),dp(10));
   floatView(top,land()?dp(330):-1,-2,Gravity.TOP|Gravity.START,10,8);
   floatView(panel,land()?dp(305):-1,-2,Gravity.BOTTOM|Gravity.END,8,6);
-  LinearLayout controls=a.box(false);
-  for(int dir:new int[]{1,-1,0}){TextView z=btn(controls,dir==1?"+":dir<0?"−":"◎",0,()->{if(dir==0){follow=true;if(Guide.active)sync();else centerLocation();}else map.change(map.zoom+dir,map.getWidth()/2,map.getHeight()/2);});z.setTextSize(23);z.setContentDescription(dir==0?"Centrar mi ubicación":dir>0?"Ampliar":"Reducir");}
+  LinearLayout controls=a.box(false);controls.setBackground(a.shape(overlayCard(),28));controls.setPadding(dp(2),dp(2),dp(2),dp(2));
+  for(int dir:new int[]{1,-1,0}){TextView z=btn(controls,dir==1?"+":dir<0?"−":"◎",0,()->{if(dir==0){follow=true;if(Guide.active)sync();else centerLocation();}else map.change(map.zoom+dir,map.getWidth()/2,map.getHeight()/2);});z.setTextSize(23);colorOverlay(z,overlayAccent(),overlayInk());z.setContentDescription(dir==0?"Centrar mi ubicación":dir>0?"Ampliar":"Reducir");}
 
   TextView credit=new TextView(a);credit.setText(" © OpenStreetMap contributors ");credit.setTextSize(11);credit.setTextColor(0xff103450);credit.setBackgroundColor(0xeeffffff);credit.setOnClickListener(v->a.open("https://www.openstreetmap.org/copyright"));
   map.aerial=yes("aerial");map.localOnly=yes("offlineLayer");
@@ -268,7 +268,7 @@ class Explore {
    layers.setText("Capas");layers.setContentDescription("Capas y mapas sin conexión");
    credit.setText(map.localOnly?" Sin conexión · © OpenStreetMap ":map.aerial?" PNOA © IGN · © OpenStreetMap ":" © OpenStreetMap · CartoCiudad © IGN ");
   };
-  layers.setTextSize(12);layerLabel.run();layers.setOnClickListener(v->zones.layers());
+  layers.setTextSize(12);colorOverlay(layers,overlayPurple(),overlayInk());layerLabel.run();layers.setOnClickListener(v->zones.layers());
   floatView(controls,dp(58),-2,Gravity.CENTER_VERTICAL|Gravity.END,9,0);
   floatView(credit,-2,-2,Gravity.BOTTOM|Gravity.START,10,0);
   panel.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->credit.setTranslationY(land()?-dp(5):-v.getHeight()-dp(9)));
@@ -308,14 +308,14 @@ class Explore {
   top.setVisibility(View.VISIBLE);panel.setVisibility(View.VISIBLE);
   if(navHud!=null)navHud.setVisibility(View.GONE);
   if(end!=null&&start!=null&&!land()){
-   LinearLayout pair=a.box(true);pair.setBackground(a.shape(a.card,24));a.add(top,pair);
+   LinearLayout pair=a.box(true);pair.setBackground(a.shape(overlayAccent(),24));a.add(top,pair);
    LinearLayout fields=a.box(false);a.add(pair,fields);
-   TextView origin=btn(fields,start.name,R.drawable.mv_ubicacion,()->search(true,""));origin.setSingleLine();origin.setTextSize(16);
-   prompt=btn(fields,end.name,R.drawable.nav_search,()->search(false,""));prompt.setSingleLine();prompt.setTextSize(16);
+   TextView origin=btn(fields,start.name,R.drawable.mv_ubicacion,()->search(true,""));origin.setSingleLine();origin.setTextSize(16);colorOverlay(origin,overlayCard(),overlayInk());
+   prompt=btn(fields,end.name,R.drawable.nav_search,()->search(false,""));prompt.setSingleLine();prompt.setTextSize(16);colorOverlay(prompt,overlayCard(),overlayInk());
    TextView swap=new TextView(a);swap.setText("⇅");swap.setGravity(Gravity.CENTER);swap.setTextSize(24);swap.setTextColor(a.ink);swap.setContentDescription("Invertir ruta");
    swap.setOnClickListener(v->{cancelGPS();Place tmp=start;start=end;end=tmp;plan();});pair.addView(swap,dp(48),dp(56));
   }else{
-  prompt=btn(top,end==null?"¿Adónde vas?":end.name,R.drawable.nav_search,()->search(false,""));prompt.setSingleLine();prompt.setTextSize(18);prompt.setElevation(dp(3));prompt.setBackground(a.shape(a.card,28));}
+  prompt=btn(top,end==null?"¿Adónde vas?":end.name,R.drawable.nav_search,()->search(false,""));prompt.setSingleLine();prompt.setTextSize(18);prompt.setElevation(dp(2));colorOverlay(prompt,overlayAccent(),overlayInk());prompt.setMinHeight(dp(52));}
   // Permanent, reachable controls on the map rather than hidden in the More menu.
   LinearLayout shortcuts=a.box(true);a.add(top,shortcuts);
   TextView settings=btn(shortcuts,SettingsPanel.tr(a,"Ajustes","Settings","Configuració"),0,()->new SettingsPanel(a).show());
@@ -323,10 +323,10 @@ class Explore {
   updates.setContentDescription(SettingsPanel.tr(a,"Buscar actualizaciones","Check for updates","Busca actualitzacions"));
   TextView changes=btn(shortcuts,SettingsPanel.tr(a,"Novedades","What's new","Novetats"),0,()->new SettingsPanel(a).changes());
   changes.setContentDescription(SettingsPanel.tr(a,"Qué hay de nuevo","What's new","Què hi ha de nou"));
-  for(TextView shortcut:new TextView[]{settings,updates,changes}){shortcut.setTextSize(13);shortcut.setMinHeight(dp(44));shortcut.setMaxLines(2);}
+  for(TextView shortcut:new TextView[]{settings,updates,changes}){shortcut.setTextSize(13);shortcut.setMinHeight(dp(46));shortcut.setMaxLines(2);colorOverlay(shortcut,shortcut==changes?overlayPurple():overlayAccent(),overlayInk());}
   HorizontalScrollView modeScroll=new HorizontalScrollView(a);
   modeScroll.setHorizontalScrollBarEnabled(false);
-  modeScroll.setBackground(a.shape(a.card,22));
+  modeScroll.setBackground(a.shape(overlayCard(),22));
   LinearLayout choices=a.box(true);modeScroll.addView(choices,-1,-2);a.add(top,modeScroll);
   for(int i=0;i<6;i++){
    int j=i;
@@ -341,6 +341,7 @@ class Explore {
    icon.setTint(selected?Color.WHITE:a.ink);
    v.setCompoundDrawablesWithIntrinsicBounds(null,icon,null,null);
    v.setPadding(dp(6),dp(4),dp(6),dp(4));v.setTextSize(11);
+   if(!selected)colorOverlay(v,overlayCard(),overlayInk());
    if(selected){primary(v);modeScroll.post(()->modeScroll.scrollTo(Math.max(0,v.getLeft()-dp(115)),0));}
   }
   if(mode==16&&!national){
@@ -484,7 +485,12 @@ class Explore {
   map.invalidate();
  }
  View.OnTouchListener panelTouch(){return new View.OnTouchListener(){float y;public boolean onTouch(View v,MotionEvent e){if(e.getAction()==0)y=e.getRawY();if(e.getAction()==1){float dy=y-e.getRawY();expanded=Math.abs(dy)<dp(15)?!expanded:dy>0;refresh();}return true;}};}
- void primary(TextView t){t.setTextColor(Color.WHITE);t.setBackground(a.shape(0xff006d78,24));}
+ int overlayCard(){return a.dark?0xff19251f:0xfff5f8f5;}
+ int overlayAccent(){return a.dark?0xff345946:0xffd5ecdd;}
+ int overlayPurple(){return a.dark?0xff40304d:0xffeee2f9;}
+ int overlayInk(){return a.dark?0xffe7eee8:0xff19251f;}
+ void colorOverlay(TextView v,int bg,int color){v.setBackground(a.shape(bg,22));v.setTextColor(color);}
+ void primary(TextView t){t.setTextColor(a.dark?0xff123524:Color.WHITE);t.setBackground(a.shape(a.dark?0xffa4efc6:0xff236b4c,24));}
  void toast(String s){Toast.makeText(a,s,Toast.LENGTH_LONG).show();}
  static String duration(long sec){
   long m=Math.max(1,(sec+30)/60);return (m>=60?(m/60)+" h ":"")+(m%60)+" min";

@@ -81,6 +81,15 @@ try:
  adb('shell','input','keyevent','KEYCODE_BACK');wait('Personaliza MouVLC')
  adb('shell','input','keyevent','KEYCODE_BACK');wait('Más',True)
  settings();assert locate(tree(),'Oscuro') is not None
+ # Accessibility check on the disposable emulator only. The map rendering remains unchanged.
+ adb('shell','input','keyevent','KEYCODE_BACK');wait('Ajustes',True)
+ adb('shell','settings','put','system','font_scale','1.3')
+ adb('shell','am','force-stop',PACKAGE)
+ adb('shell','am','start','-n',PACKAGE+'/com.buddyapps.appandroid.MainActivity')
+ wait('Ajustes',True);wait('Buscar actualizaciones',True);wait('Novedades',True);wait('¿Adónde vas?',True);snap('direct-map-130')
+ tap(wait('Novedades',True));wait('Historial local de mejoras');snap('news-local-130')
+ adb('shell','settings','put','system','font_scale','1.0')
+ adb('shell','am','force-stop',PACKAGE)
  print('PASS welcome optional skip/no repeat and staged choices, direct map > Settings and release history, theme persisted, diagnostics privacy, update debug channel, About maintainer and installed build, back to map, offline')
 except Exception:
  try:Path('settings-qa/failure.xml').write_text(ET.tostring(tree(),encoding='unicode'));snap('failure')
