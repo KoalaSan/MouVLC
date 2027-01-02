@@ -1,3 +1,9 @@
+# MouVLC 2.0.4 (candidato)
+
+- Centrar el mapa en tu ubicación no modifica el origen ni el cálculo de ruta; «Usar GPS» sigue siendo una acción explícita. Se descartan posiciones antiguas/imprecisas, se piden permisos precisos correctamente y no se muestra una posición antigua cuando la guía pierde señal.
+- Prioriza horarios locales ya descargados incluso con mapas de zona; margen a pie explícito para llegar a la parada sin ruta conocida; alternativa online voluntaria y acceso a horarios sin conexión.
+- La llegada se muestra incluso con el aviso sonoro desactivado; errores de recálculo no bloquean la guía. Se mantiene disponible el menú.
+
 # MouVLC 2.0.3 (candidato)
 
 - Inicio Nocturne breve por lanzamiento frío, con movimiento reducido y bienvenida opcional por pasos. Preferencias sólo al pulsar Empezar; no se repite al actualizar.
