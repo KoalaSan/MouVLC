@@ -53,7 +53,7 @@ def snap(name):Path('settings-qa/'+name+'.png').write_bytes(adb('exec-out','scre
 def timetable_menu():
  tap(wait('Más',True));tap(wait('Buscar en el menú'));adb('shell','input','text','Horarios');tap(wait('Horarios oficiales sin conexión'))
 def settings():
- tap(wait('Más',True));tap(wait('Ajustes',True));wait('Personaliza MouVLC')
+ tap(wait('Ajustes',True));wait('Personaliza MouVLC')
 try:
  wait('Bienvenido a MouVLC');snap('welcome');tap(wait('Continuar',True));wait('Tu mapa, a tu manera');tap(scroll('Oscuro'));tap(scroll('Callejero sin conexión'));tap(wait('Más tarde',True));wait('Más',True)
  skipped=adb('shell','run-as',PACKAGE,'cat','shared_prefs/local.xml');assert 'name="theme" value="2"' not in skipped and 'name="offlineLayer" value="true"' not in skipped
@@ -62,6 +62,11 @@ try:
  for frame in range(5):time.sleep(.08);snap('cold-start-'+str(frame))
  launch.communicate(timeout=20);assert launch.returncode==0
  adb('shell','settings','put','global','animator_duration_scale','0');time.sleep(.7);wait('Más',True);assert locate(tree(),'Bienvenido a MouVLC') is None
+ snap('direct-map')
+ tap(wait('Novedades',True));wait('Historial local de mejoras');assert locate(tree(),'2.0.5-dev') is not None;snap('news-local')
+ assert scroll('Centrar el mapa no sobrescribe') is not None
+ adb('shell','input','keyevent','KEYCODE_BACK');wait('Más',True)
+ tap(wait('Buscar actualizaciones',True));wait('Versión de prueba independiente');snap('direct-update');tap(wait('Cerrar',True));wait('Más',True)
  timetable_menu();tap(wait('Importar ZIP GTFS autorizado'));wait('Elige sólo un ZIP');tap(wait('Cancelar',True));wait('Más',True)
  timetable_menu();wait('Importar ZIP GTFS autorizado');assert scroll('Solo importar') is not None;snap('gtfs-gate');adb('shell','input','keyevent','KEYCODE_BACK');wait('Más',True)
  settings();snap('settings-light')
@@ -70,13 +75,13 @@ try:
  assert locate(tree(),'Oscuro') is not None;snap('settings-dark')
  tap(scroll('Buscar actualizaciones'));wait('Versión de prueba independiente');snap('update-channel');tap(wait('Cerrar',True))
  tap(scroll('Diagnóstico local'));wait('No contiene ubicaciones');snap('diagnostics');tap(wait('Cerrar',True))
- tap(scroll('Acerca de MouVLC'));wait('Nicolás Rivas');snap('about');assert locate(tree(),'2.0.4-dev') is not None
+ tap(scroll('Acerca de MouVLC'));wait('Nicolás Rivas');snap('about');assert locate(tree(),'2.0.5-dev') is not None
  assert scroll('Apache License 2.0') is not None
  assert scroll('© GeoNames contributors') is not None;assert scroll('CityBikes · Valenbisi/JCDecaux') is not None;assert scroll('Transitous · MOTIS') is not None;snap('data-attributions')
  adb('shell','input','keyevent','KEYCODE_BACK');wait('Personaliza MouVLC')
  adb('shell','input','keyevent','KEYCODE_BACK');wait('Más',True)
  settings();assert locate(tree(),'Oscuro') is not None
- print('PASS welcome optional skip/no repeat and staged choices, real More > Settings, theme persisted, diagnostics privacy, update debug channel, About maintainer and installed build, back to map, offline')
+ print('PASS welcome optional skip/no repeat and staged choices, direct map > Settings and release history, theme persisted, diagnostics privacy, update debug channel, About maintainer and installed build, back to map, offline')
 except Exception:
  try:Path('settings-qa/failure.xml').write_text(ET.tostring(tree(),encoding='unicode'));snap('failure')
  except Exception:pass

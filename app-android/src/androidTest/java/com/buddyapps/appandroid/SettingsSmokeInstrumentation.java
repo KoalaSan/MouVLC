@@ -19,6 +19,11 @@ public final class SettingsSmokeInstrumentation extends Instrumentation {
   if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++)out.addAll(labels(g.getChildAt(i)));}
   return out;
  }
+ private static TextView control(View v,String value){
+  if(v instanceof TextView){TextView t=(TextView)v;if(value.contentEquals(t.getText())||value.contentEquals(t.getContentDescription()==null?"":t.getContentDescription()))return t;}
+  if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++){TextView found=control(g.getChildAt(i),value);if(found!=null)return found;}}
+  return null;
+ }
  private static ArrayList<String> panel(SuiteUpdates u)throws Exception{
   Field field=SuiteUpdates.class.getDeclaredField("panel");field.setAccessible(true);Dialog d=(Dialog)field.get(u);
   require(d!=null&&d.isShowing(),"update panel not shown");return labels(d.getWindow().getDecorView());
@@ -96,11 +101,24 @@ public final class SettingsSmokeInstrumentation extends Instrumentation {
    capture(activity,"qa-gps-walking");
    ui(()->{Explore map=activity.explore;map.start=map.end=null;map.previewFix=null;map.mode=1;map.plan();});
    Class<?> release=Class.forName("com.buddyapps.appandroid.SuiteUpdates$Release");Constructor<?> constructor=release.getDeclaredConstructors()[0];constructor.setAccessible(true);
-   Object r=constructor.newInstance("v2.0.5","2.0.5","MouVLC-2.0.5.apk",new String(new char[64]).replace('\0','a'),32L,100L,"Notas sintéticas");
+   Object r=constructor.newInstance("v2.0.6","2.0.6","MouVLC-2.0.6.apk",new String(new char[64]).replace('\0','a'),33L,100L,"Notas sintéticas");
    SuiteUpdates u=activity.updates;
    ui(()->{
     invoke(u,"offer",new Class<?>[]{release},r);
-    ArrayList<String> shown=panel(u);require(contains(shown,"2.0.5")&&contains(shown,"Notas sintéticas")&&contains(shown,"100 bytes")&&contains(shown,"Actualizar ahora")&&contains(shown,"Más tarde")&&contains(shown,"Disponible"),"offer hero/version, notes, size, actions");
+    Field f=SuiteUpdates.class.getDeclaredField("panel");f.setAccessible(true);Dialog offered=(Dialog)f.get(u);
+    TextView later=control(offered.getWindow().getDecorView(),"Más tarde");
+    require(later!=null&&later.performClick(),"real Later action");
+    require(f.get(u)==null,"Later dismisses offer");
+    SharedPreferences prefs=activity.getSharedPreferences("suite-updates",0);
+    require(prefs.getLong("dismissed_version",-1)==33L&&UpdatePolicy.shouldPrompt(true,System.currentTimeMillis(),33L,33L,prefs.getLong("dismissed_at",0)),"manual check bypasses snooze");
+    TextView mapAction=control(activity.explore.top,"Buscar actualizaciones");
+    require(mapAction!=null&&mapAction.performClick(),"updates directly reachable on map after Later");
+    require(contains(panel(u),"Actualizaciones de MouVLC"),"same update panel opens after Later");
+   });capture(activity,"qa-after-later");
+   ui(()->{invoke(u,"detach",new Class<?>[]{});});
+   ui(()->{
+    invoke(u,"offer",new Class<?>[]{release},r);
+    ArrayList<String> shown=panel(u);require(contains(shown,"2.0.6")&&contains(shown,"Notas sintéticas")&&contains(shown,"100 bytes")&&contains(shown,"Actualizar ahora")&&contains(shown,"Más tarde")&&contains(shown,"Disponible"),"offer hero/version, notes, size, actions");
    });capture(activity,"qa-update-offer");
    ui(()->{
     invoke(u,"renderDownload",new Class<?>[]{release},r);

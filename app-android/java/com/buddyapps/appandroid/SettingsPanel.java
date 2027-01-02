@@ -74,6 +74,9 @@ final class SettingsPanel {
   if(Guide.active){a.explore.settings();return;}
   screen(t("Ajustes","Settings","Configuració"),t("Personaliza MouVLC y tus viajes","Personalize MouVLC and your journeys","Personalitza MouVLC i els teus viatges"));
   identity();
+  group(t("Actualizaciones y novedades","Updates and what's new","Actualitzacions i novetats"));
+  nav(R.drawable.mv_reloj,t("Buscar actualizaciones","Check for updates","Busca actualitzacions"),a.updates.label(),()->a.updates.show());
+  nav(R.drawable.mv_inicio,t("Qué hay de nuevo","What's new","Què hi ha de nou"),build(a),()->new SettingsPanel(a).changes());
   group(t("Apariencia","Appearance","Aparença"));
   String[] themes={t("Automático","System","Automàtic"),t("Claro","Light","Clar"),t("Oscuro","Dark","Fosc"),"AMOLED"};
   nav(R.drawable.mv_luna,t("Tema","Theme","Tema"),themes[Math.max(0,Math.min(3,a.prefs.getInt("theme",0)))],()->new AlertDialog.Builder(a).setTitle(t("Tema","Theme","Tema")).setSingleChoiceItems(themes,Math.max(0,Math.min(3,a.prefs.getInt("theme",0))),(x,i)->{x.dismiss();a.prefs.edit().putInt("theme",i).apply();dialog.dismiss();a.render();new SettingsPanel(a).show();}).setNegativeButton(t("Cancelar","Cancel","Cancel·lar"),null).show());
@@ -93,8 +96,7 @@ final class SettingsPanel {
   nav(R.drawable.mv_mapa,t("Mapas sin conexión","Offline maps","Mapes sense connexió"),null,()->{dialog.dismiss();a.explore.zones.open();});
   nav(R.drawable.mv_metro,t("Horarios oficiales sin conexión","Offline official schedules","Horaris oficials sense connexió"),null,()->{dialog.dismiss();a.explore.zones.timetables();});
   nav(R.drawable.mv_bici,"Valenbisi",t("Disponibilidad","Availability","Disponibilitat"),()->{dialog.dismiss();Bikes.show(a);});
-  group(t("Actualizaciones","Updates","Actualitzacions"));
-  nav(R.drawable.mv_reloj,t("Buscar actualizaciones","Check for updates","Busca actualitzacions"),a.updates.label(),()->a.updates.show());
+
   group(t("Diagnóstico y privacidad","Diagnostics and privacy","Diagnòstic i privacitat"));
   nav(R.drawable.nav_bell,t("Diagnóstico local","Local diagnostics","Diagnòstic local"),t("Historial y reporte voluntario sin ubicaciones","History and optional report without locations","Historial i informe voluntari sense ubicacions"),()->CrashLog.show(a));
   nav(R.drawable.mv_mas,t("Privacidad","Privacy","Privacitat"),t("Permisos, mapas y consultas externas","Permissions, maps and external requests","Permisos, mapes i consultes externes"),()->privacy(a));
@@ -103,11 +105,24 @@ final class SettingsPanel {
   nav(R.drawable.mv_inicio,t("Guía de inicio","Getting started","Guia d'inici"),null,()->{dialog.dismiss();onboarding(a,false);});
   dialog.setOnDismissListener(x->{if(routeChanged&&!Guide.active&&a.explore.route!=null)a.explore.plan();});
  }
+ void changes(){
+  screen(t("Qué hay de nuevo","What's new","Què hi ha de nou"),t("Historial local de mejoras","Local release history","Historial local de millores"));identity();
+  group("2.0.5");
+  note(t("• Ajustes, actualizaciones y novedades accesibles directamente desde el mapa.\n• Versión instalada e historial de cambios disponible sin conexión.\n• Comprobación manual disponible incluso después de pulsar «Más tarde».","• Settings, updates and release notes are directly accessible from the map.\n• Installed version and change history are available offline.\n• Manual checking remains available after selecting Later.","• Configuració, actualitzacions i novetats accessibles directament des del mapa.\n• Versió instal·lada i historial de canvis disponible sense connexió.\n• Comprovació manual disponible després de prémer «Més tard»."));
+  group("2.0.4");
+  note(t("• Centrar el mapa no sobrescribe el origen elegido. Se descartan posiciones GPS antiguas o imprecisas.\n• Horarios descargados prioritarios y margen estimado para llegar a la parada; consulta online voluntaria.\n• Llegada visible aun sin sonido y recuperación de errores de recálculo.","• Centering the map preserves the chosen origin; stale or inaccurate GPS fixes are rejected.\n• Downloaded schedules take priority, with an estimated boarding margin when access routing is unavailable; online lookup is optional.\n• Arrival remains visible when audio is disabled, and recalculation errors recover.","• Centrar el mapa no substitueix l’origen triat; es descarten posicions GPS antigues o imprecises.\n• Horaris descarregats prioritaris i marge estimat per a arribar a la parada; consulta en línia voluntària.\n• Arribada visible sense so i recuperació d’errors de recàlcul."));
+  group("2.0.3");
+  note(t("• Inicio Nocturne y bienvenida opcional por pasos.\n• Actualizador GitHub con notas, progreso real, velocidad, cancelar, reintentar e instalación verificada.","• Nocturne launch and optional guided welcome.\n• GitHub updater with release notes, real progress, speed, cancel, retry and verified installation.","• Inici Nocturne i benvinguda opcional per passos.\n• Actualitzador GitHub amb notes, progrés real, velocitat, cancel·lar, reintentar i instal·lació verificada."));
+  group("2.0.2");
+  note(t("• Ajustes, identidad del proyecto, diagnóstico local y atribuciones; código propio Apache 2.0, datos con sus licencias.","• Settings, project identity, local diagnostics and attributions; own source Apache 2.0, data retains its licenses.","• Configuració, identitat, diagnòstic local i atribucions; codi propi Apache 2.0, dades amb les seues llicències."));
+  nav(R.drawable.mv_reloj,t("Buscar actualizaciones","Check for updates","Busca actualitzacions"),a.updates.label(),()->a.updates.show());
+ }
  void about(){
   screen(t("Acerca de MouVLC","About MouVLC","Quant a MouVLC"),t("Versión, licencias y créditos","Version, licenses and credits","Versió, llicències i crèdits"));identity();
   group(t("Responsable del proyecto","Project maintainer","Responsable del projecte"));
   nav(R.drawable.mv_logo,"Nicolás Rivas","@KoalaSan",()->a.open("https://github.com/KoalaSan"));
   group(t("Aplicación y canal","Application and channel","Aplicació i canal"));
+  nav(R.drawable.mv_inicio,t("Qué hay de nuevo","What's new","Què hi ha de nou"),build(a),()->new SettingsPanel(a).changes());
   nav(R.drawable.mv_reloj,t("Canal estable de GitHub","Stable GitHub channel","Canal estable de GitHub"),"KoalaSan/MouVLC",()->a.updates.show());
   note(t("Aplicación independiente. Horarios programados, rutas estimadas sin tráfico en directo. La señalización real tiene prioridad.","Independent app. Scheduled times and estimated routes without live traffic. Follow real road signs.","Aplicació independent. Horaris programats i rutes estimades sense trànsit en directe. Respecta els senyals reals."));
   note(t("Código propio Apache 2.0. MouVLC es gratuito y no comercial, sin anuncios ni compras. Los datos y componentes ajenos conservan sus licencias.","Own source code: Apache 2.0. MouVLC is free and non-commercial, with no ads or purchases. Third-party data and components retain their licenses.","Codi propi Apache 2.0. MouVLC és gratuït i no comercial, sense anuncis ni compres. Les dades i components de tercers conserven les seues llicències."));

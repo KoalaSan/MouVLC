@@ -316,6 +316,14 @@ class Explore {
    swap.setOnClickListener(v->{cancelGPS();Place tmp=start;start=end;end=tmp;plan();});pair.addView(swap,dp(48),dp(56));
   }else{
   prompt=btn(top,end==null?"¿Adónde vas?":end.name,R.drawable.nav_search,()->search(false,""));prompt.setSingleLine();prompt.setTextSize(18);prompt.setElevation(dp(3));prompt.setBackground(a.shape(a.card,28));}
+  // Permanent, reachable controls on the map rather than hidden in the More menu.
+  LinearLayout shortcuts=a.box(true);a.add(top,shortcuts);
+  TextView settings=btn(shortcuts,SettingsPanel.tr(a,"Ajustes","Settings","Configuració"),0,()->new SettingsPanel(a).show());
+  TextView updates=btn(shortcuts,SettingsPanel.tr(a,"Actualizaciones","Updates","Actualitzacions"),0,()->a.updates.show());
+  updates.setContentDescription(SettingsPanel.tr(a,"Buscar actualizaciones","Check for updates","Busca actualitzacions"));
+  TextView changes=btn(shortcuts,SettingsPanel.tr(a,"Novedades","What's new","Novetats"),0,()->new SettingsPanel(a).changes());
+  changes.setContentDescription(SettingsPanel.tr(a,"Qué hay de nuevo","What's new","Què hi ha de nou"));
+  for(TextView shortcut:new TextView[]{settings,updates,changes}){shortcut.setTextSize(13);shortcut.setMinHeight(dp(44));shortcut.setMaxLines(2);}
   HorizontalScrollView modeScroll=new HorizontalScrollView(a);
   modeScroll.setHorizontalScrollBarEnabled(false);
   modeScroll.setBackground(a.shape(a.card,22));
