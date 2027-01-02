@@ -268,8 +268,8 @@ class Explore {
    layers.setText("Capas");layers.setContentDescription("Capas y mapas sin conexión");
    credit.setText(map.localOnly?" Sin conexión · © OpenStreetMap ":map.aerial?" PNOA © IGN · © OpenStreetMap ":" © OpenStreetMap · CartoCiudad © IGN ");
   };
-  layers.setTextSize(12);colorOverlay(layers,overlayPurple(),overlayInk());layerLabel.run();layers.setOnClickListener(v->zones.layers());
-  floatView(controls,dp(58),-2,Gravity.CENTER_VERTICAL|Gravity.END,9,0);
+  layers.setTextSize(12);layers.setSingleLine(true);colorOverlay(layers,overlayPurple(),overlayInk());layerLabel.run();layers.setOnClickListener(v->zones.layers());
+  floatView(controls,dp(largeText()?68:58),-2,Gravity.CENTER_VERTICAL|Gravity.END,9,0);
   floatView(credit,-2,-2,Gravity.BOTTOM|Gravity.START,10,0);
   panel.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->credit.setTranslationY(land()?-dp(5):-v.getHeight()-dp(9)));
   buildNavHud();
@@ -319,11 +319,11 @@ class Explore {
   // Permanent, reachable controls on the map rather than hidden in the More menu.
   LinearLayout shortcuts=a.box(true);a.add(top,shortcuts);
   TextView settings=btn(shortcuts,SettingsPanel.tr(a,"Ajustes","Settings","Configuració"),0,()->new SettingsPanel(a).show());
-  TextView updates=btn(shortcuts,SettingsPanel.tr(a,"Actualizaciones","Updates","Actualitzacions"),0,()->a.updates.show());
+  TextView updates=btn(shortcuts,largeText()?SettingsPanel.tr(a,"Actualizar","Updates","Actualitza"):SettingsPanel.tr(a,"Actualizaciones","Updates","Actualitzacions"),0,()->a.updates.show());
   updates.setContentDescription(SettingsPanel.tr(a,"Buscar actualizaciones","Check for updates","Busca actualitzacions"));
   TextView changes=btn(shortcuts,SettingsPanel.tr(a,"Novedades","What's new","Novetats"),0,()->new SettingsPanel(a).changes());
   changes.setContentDescription(SettingsPanel.tr(a,"Qué hay de nuevo","What's new","Què hi ha de nou"));
-  for(TextView shortcut:new TextView[]{settings,updates,changes}){shortcut.setTextSize(13);shortcut.setMinHeight(dp(46));shortcut.setMaxLines(2);colorOverlay(shortcut,shortcut==changes?overlayPurple():overlayAccent(),overlayInk());}
+  for(TextView shortcut:new TextView[]{settings,updates,changes}){shortcut.setTextSize(13);shortcut.setMinHeight(dp(46));shortcut.setSingleLine(true);colorOverlay(shortcut,shortcut==changes?overlayPurple():overlayAccent(),overlayInk());}
   HorizontalScrollView modeScroll=new HorizontalScrollView(a);
   modeScroll.setHorizontalScrollBarEnabled(false);
   modeScroll.setBackground(a.shape(overlayCard(),22));
@@ -412,7 +412,7 @@ class Explore {
    HorizontalScrollView categories=new HorizontalScrollView(a);categories.setHorizontalScrollBarEnabled(false);
    LinearLayout chips=a.box(true);categories.addView(chips);a.add(panel,categories);
    for(String category:new String[]{"Restaurante","Farmacia","Aparcamiento","Gasolinera","Hospital"}){
-    TextView chip=btn(chips,category,0,()->search(false,category));chip.setMinWidth(dp(124));chip.setBackground(a.shape(a.bg,23));
+    TextView chip=btn(chips,category,0,()->search(false,category));chip.setSingleLine(true);chip.setEllipsize(android.text.TextUtils.TruncateAt.END);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(largeText()?164:124),dp(48));cp.setMargins(dp(4),dp(3),dp(4),dp(3));chip.setLayoutParams(cp);chip.setBackground(a.shape(a.bg,23));
    }
   }
 
@@ -485,6 +485,7 @@ class Explore {
   map.invalidate();
  }
  View.OnTouchListener panelTouch(){return new View.OnTouchListener(){float y;public boolean onTouch(View v,MotionEvent e){if(e.getAction()==0)y=e.getRawY();if(e.getAction()==1){float dy=y-e.getRawY();expanded=Math.abs(dy)<dp(15)?!expanded:dy>0;refresh();}return true;}};}
+ boolean largeText(){return a.getResources().getConfiguration().fontScale>=1.2f;}
  int overlayCard(){return a.dark?0xff19251f:0xfff5f8f5;}
  int overlayAccent(){return a.dark?0xff345946:0xffd5ecdd;}
  int overlayPurple(){return a.dark?0xff40304d:0xffeee2f9;}
