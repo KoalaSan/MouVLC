@@ -46,8 +46,8 @@ def settings():
  tap(wait('Más',True));tap(wait('Ajustes',True));wait('Personaliza MouVLC')
 try:
  wait('Bienvenido a MouVLC');snap('welcome');tap(wait('Más tarde',True))
- tap(wait('Más',True));tap(wait('Horarios oficiales sin conexión'));tap(wait('Importar ZIP GTFS autorizado'));wait('Elige sólo un ZIP');tap(wait('Cancelar',True));wait('Más',True)
- tap(wait('Más',True));tap(wait('Horarios oficiales sin conexión'));wait('Importar ZIP GTFS autorizado');assert scroll('Solo importar') is not None;snap('gtfs-gate');adb('shell','input','keyevent','KEYCODE_BACK');wait('Más',True)
+ tap(wait('Más',True));tap(scroll('Horarios oficiales sin conexión'));tap(wait('Importar ZIP GTFS autorizado'));wait('Elige sólo un ZIP');tap(wait('Cancelar',True));wait('Más',True)
+ tap(wait('Más',True));tap(scroll('Horarios oficiales sin conexión'));wait('Importar ZIP GTFS autorizado');assert scroll('Solo importar') is not None;snap('gtfs-gate');adb('shell','input','keyevent','KEYCODE_BACK');wait('Más',True)
  settings();snap('settings-light')
  tap(wait('Tema',True));tap(wait('Oscuro',True));wait('Personaliza MouVLC')
  assert locate(tree(),'Oscuro') is not None;snap('settings-dark')
