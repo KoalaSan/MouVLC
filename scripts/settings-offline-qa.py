@@ -16,7 +16,9 @@ def tree():
   if control is not None:tap(control);return tree()
  return root
 def label(n):return (n.get('text') or '')+' '+(n.get('content-desc') or '')
-def locate(root,value,exact=False):return next((n for n in root.iter('node') if n.get('package')==PACKAGE and (value in [n.get('text'),n.get('content-desc')] if exact else value in label(n))),None)
+def locate(root,value,exact=False):
+ value=value.casefold()
+ return next((n for n in root.iter('node') if n.get('package')==PACKAGE and (value in [(n.get('text') or '').casefold(),(n.get('content-desc') or '').casefold()] if exact else value in label(n).casefold())),None)
 def tap(n):
  assert n is not None
  x1,y1,x2,y2=map(int,re.findall(r'\d+',n.get('bounds','')))
