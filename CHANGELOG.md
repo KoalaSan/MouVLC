@@ -1,3 +1,9 @@
+# MouVLC 2.0.5 (candidato)
+
+- Accesos permanentes a Ajustes, Actualizaciones y Novedades desde el mapa. Ajustes coloca versión, novedades y búsqueda manual al inicio.
+- Historial local traducido de las mejoras de las versiones 2.0.2–2.0.5, con versión instalada y sin depender de red.
+- Prueba del botón Más tarde y reapertura directa del panel; la comprobación manual sigue disponible al posponer la oferta.
+
 # MouVLC 2.0.4 (candidato)
 
 - Centrar el mapa en tu ubicación no modifica el origen ni el cálculo de ruta; «Usar GPS» sigue siendo una acción explícita. Se descartan posiciones antiguas/imprecisas, se piden permisos precisos correctamente y no se muestra una posición antigua cuando la guía pierde señal.
