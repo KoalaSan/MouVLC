@@ -114,7 +114,10 @@ final class SettingsPanel {
   group(t("Licencias y atribuciones","Licenses and attribution","Llicències i atribucions"));
   nav(R.drawable.mv_mapa,"© OpenStreetMap contributors","ODbL 1.0 · Geofabrik",()->a.open("https://www.openstreetmap.org/copyright"));
   nav(R.drawable.mv_metro,"© Renfe · Open Data Renfe","CC BY 4.0",()->a.open("https://data.renfe.com/dataset/horarios-cercanias"));
-  note("© IGN: CartoCiudad y PNOA · © Dirección General del Catastro: INSPIRE · GTFS: FGV, MetroBus, EMT, AMB, CRTM, CTB, Metro Sevilla, Buses Compostela, GV Interbus. CityBikes/JCDecaux · FOSSGIS/OSRM · Transitous MOTIS (prueba; distribución pendiente de condiciones) · Wikimedia Commons (autor y licencia por archivo). Gradle wrapper Apache-2.0; referencia MapLibre MIT, no integrada en el APK.");
+  nav(R.drawable.mv_mapa,"© GeoNames contributors","CC BY 4.0 · GeoNames",()->a.open("https://www.geonames.org/"));
+  nav(R.drawable.mv_bici,"CityBikes · Valenbisi/JCDecaux",t("Datos de bicicletas","Bike data","Dades de bicicleta"),()->a.open("https://citybik.es/"));
+  nav(R.drawable.mv_metro,"Transitous · MOTIS",t("Fuentes de transporte","Transport sources","Fonts de transport"),()->a.open("https://transitous.org/sources/"));
+  note("© IGN: CartoCiudad y PNOA · © Dirección General del Catastro: INSPIRE · GTFS: FGV, MetroBus, EMT, AMB, CRTM, CTB, Metro Sevilla, Buses Compostela, GV Interbus. Overpass Private.coffee · FOSSGIS/OSRM · Transitous MOTIS (prueba; distribución pendiente de condiciones) · Wikimedia Commons (autor y licencia por archivo). Gradle wrapper Apache-2.0; referencia MapLibre MIT, no integrada en el APK.");
   nav(R.drawable.mv_mas,t("Avisos de terceros","Third-party notices","Avisos de tercers"),"THIRD_PARTY_NOTICES.md",()->a.open("https://github.com/KoalaSan/MouVLC/blob/main/THIRD_PARTY_NOTICES.md"));
  }
  static void privacy(MainActivity a){

@@ -52,6 +52,7 @@ try:
  tap(scroll('Buscar actualizaciones'));wait('Versión de prueba independiente');snap('update-channel');tap(wait('Cerrar',True))
  tap(scroll('Diagnóstico local'));wait('No contiene ubicaciones');snap('diagnostics');tap(wait('Cerrar',True))
  tap(scroll('Acerca de MouVLC'));wait('Nicolás Rivas');snap('about');assert locate(tree(),'2.0.2-dev') is not None
+ assert scroll('© GeoNames contributors') is not None;assert scroll('CityBikes · Valenbisi/JCDecaux') is not None;assert scroll('Transitous · MOTIS') is not None;snap('data-attributions')
  adb('shell','input','keyevent','KEYCODE_BACK');wait('Personaliza MouVLC')
  adb('shell','input','keyevent','KEYCODE_BACK');wait('Más',True)
  settings();assert locate(tree(),'Oscuro') is not None

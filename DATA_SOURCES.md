@@ -26,3 +26,6 @@ Beta 20 · Catálogo en `Catalog.java` de feeds GTFS oficiales con respuesta HTT
 - Buses Compostela `https://buses-compostela.github.io/gtfs.zip` (1,0 MB).
 - GV Interbus `https://gvinterbus.gva.es/estatico/gtfs.zip` (17,7 MB).
 Todos los horarios son programados; no se muestran posiciones de vehículos. Cada operador conserva su licencia y atribución; no se redistribuyen los ZIP originales.
+
+- Nomenclátor local: GeoNames © GeoNames contributors, CC BY 4.0, https://www.geonames.org/export/; filtro y conversión a towns.dat en tools/localities.py. Datos y licencia separados del código.
+- Revisiones de derechos y condiciones pendientes: LICENSE-REVIEW.md (propuesta, no licencia ni autorización de distribución).
