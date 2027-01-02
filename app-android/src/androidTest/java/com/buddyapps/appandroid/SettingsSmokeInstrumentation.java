@@ -34,6 +34,8 @@ public final class SettingsSmokeInstrumentation extends Instrumentation {
    final MainActivity activity=a;final Throwable[] failure={null};
    runOnMainSync(()->{
     try{
+     require(activity.explore.navHud!=null && activity.explore.navHud.getParent()==activity.explore.root && activity.explore.navHud.getVisibility()==View.GONE,"inactive navigation HUD attached once and hidden");
+     for(int i=0;i<activity.explore.navHud.getChildCount();i++)require(activity.explore.navHud.getChildAt(i).getParent()==activity.explore.navHud,"navigation HUD single-parent child");
      Class<?> release=Class.forName("com.buddyapps.appandroid.SuiteUpdates$Release");Constructor<?> constructor=release.getDeclaredConstructors()[0];constructor.setAccessible(true);
      Object r=constructor.newInstance("v2.0.3","2.0.3","MouVLC-v2.0.3.apk",new String(new char[64]).replace('\0','a'),30L,100L,"Notas sintéticas");
      SuiteUpdates u=activity.updates;invoke(u,"offer",new Class<?>[]{release},r);
