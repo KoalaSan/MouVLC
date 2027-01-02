@@ -335,13 +335,13 @@ class Explore {
    v.setPadding(dp(6),dp(4),dp(6),dp(4));v.setTextSize(11);
    if(selected){primary(v);modeScroll.post(()->modeScroll.scrollTo(Math.max(0,v.getLeft()-dp(115)),0));}
   }
-  if(mode==16&&!outside()&&(Guide.roads==null||Guide.roads.area==null)){
+  if(mode==16&&!national){
    TextView operator=btn(top,activeNet()==null?"Red: "+a.names()[a.p]:"Red: "+a.names()[a.p]+" · Horarios",0,()->{
     if(Guide.active||a.busy)return;
     new AlertDialog.Builder(a).setTitle("Red de transporte").setItems(a.names(),(dialog,index)->{
      if(a.p==index)return;
      a.p=index;prefs.edit().putInt("provider",index).apply();a.net=null;publicRide=null;publicRides=Collections.emptyList();publicQueried=false;walkToStop=walkFromStop=null;
-     a.load(false);
+     plan();
     }).show();
    });
    operator.setTextSize(12);
@@ -692,7 +692,7 @@ class Explore {
   if(start==null||end==null||Guide.roads==null){refresh();map.fit();return;}
   if(mode==16){
    publicRide=null;publicRides=Collections.emptyList();publicPlan=null;walkToStop=walkFromStop=null;
-   if(activeNet()==null&&!a.busy)a.load(false);
+   if(activeNet()==null&&!a.busy&&a.file().isFile())a.load(false);
    if(activeNet()!=null){
     publicQueried=true;
     message="Consultando horarios locales…";refresh();
@@ -706,7 +706,7 @@ class Explore {
       refresh();map.invalidate();map.post(()->map.fit());
      });
     });
-   }else refresh();
+   }else {message=a.busy?"Abriendo horarios descargados…":"No hay horarios locales cargados";refresh();}
    return;
   }
   Place s=start,d=end;int m=mode,skip=avoid();boolean shortWay=yes("short");message="Calculando…";refresh();
