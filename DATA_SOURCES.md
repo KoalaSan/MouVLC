@@ -31,3 +31,5 @@ Todos los horarios son programados; no se muestran posiciones de vehículos. Cad
 - Revisiones de derechos y condiciones pendientes: LICENSE-REVIEW.md (propuesta, no licencia ni autorización de distribución).
 
 - Variante de revisión: el índice Catastro ya no se empaqueta ni se carga; búsquedas por calle aproximada OSM y CartoCiudad con consentimiento. Las direcciones no garantizan portal. Su extracción histórica no se ejecuta en build o CI.
+
+La lista anterior es historial del desarrollo. La variante Apache habilita exclusivamente Renfe, EMT València, EMT Málaga (URL de distribución del catálogo oficial de Málaga, CC BY-SA 4.0), CRTM autobuses urbanos (atribución CRTM), Metro Bilbao y Buses Compostela (no oficial, CC BY-SA 4.0, Concello/STELA); limita FGV, MetroBus, AMB, Metro Sevilla y GV Interbus a caché e importación local autorizada. Véase LICENSE-REVIEW.md. No se solicitan feeds en CI ni se redistribuyen ZIP.

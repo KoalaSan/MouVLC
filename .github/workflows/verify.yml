@@ -13,6 +13,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -47,6 +48,25 @@ jobs:
           "$tools/apksigner" verify --print-certs "$debug" > reports/debug-signature.txt
           if "$tools/apksigner" verify "$release"; then echo "::error::Release unexpectedly signed"; exit 1; fi
           sha256sum "$debug" "$release" > reports/SHA256SUMS.txt
+      - name: Reproduce clean source snapshot (no history or unverified assets)
+        run: |
+          set -euo pipefail
+          mkdir -p clean-source
+          git archive --format=zip --prefix=MouVLC-source/ HEAD > clean-source/MouVLC-source.zip
+          git archive --format=zip --prefix=MouVLC-source/ HEAD > clean-source/repeat-source.zip
+          cmp clean-source/MouVLC-source.zip clean-source/repeat-source.zip
+          rm clean-source/repeat-source.zip
+          unzip -Z1 clean-source/MouVLC-source.zip > clean-source/source-files.txt
+          grep -Fx MouVLC-source/LICENSE clean-source/source-files.txt
+          grep -Fx MouVLC-source/NOTICE.md clean-source/source-files.txt
+          if grep -E '(^|/)\.git/|portales\.tsv|\.(png|jpe?g|apk|zip)$' clean-source/source-files.txt; then echo '::error::Unexpected historical or binary content'; exit 1; fi
+          sha256sum clean-source/MouVLC-source.zip > clean-source/source-archive-sha256.txt
+          git rev-parse HEAD > clean-source/source-commit.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MouVLC-clean-source-candidate
+          path: clean-source/
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: always()
         with:

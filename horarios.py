@@ -24,9 +24,7 @@ def seconds(s):
 def run(provider,date,origin='',destination='',time='00:00'):
  p=Path(provider+'.zip')
  if not p.exists() or '--actualizar' in sys.argv:
-  with urllib.request.urlopen(URL[provider],timeout=45) as f:
-   data=f.read(40_000_001)
-  if len(data)>40_000_000: raise ValueError('Descarga demasiado grande')
+  raise ValueError('Descarga directa no habilitada. Usa un ZIP GTFS autorizado obtenido por ti.')
  else: data=p.read_bytes()
  with zipfile.ZipFile(io.BytesIO(data)) as z:
   if sum(i.file_size for i in z.infolist())>250_000_000 or len(z.infolist())>80: raise ValueError('Límite GTFS')

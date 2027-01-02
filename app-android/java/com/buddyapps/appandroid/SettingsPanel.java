@@ -114,6 +114,8 @@ final class SettingsPanel {
   nav(R.drawable.mv_mas,"Apache License 2.0",t("Código propio","Own source code","Codi propi"),()->a.open("https://www.apache.org/licenses/LICENSE-2.0"));
   group(t("Licencias y atribuciones","Licenses and attribution","Llicències i atribucions"));
   nav(R.drawable.mv_mapa,"© OpenStreetMap contributors","ODbL 1.0 · Geofabrik",()->a.open("https://www.openstreetmap.org/copyright"));
+  nav(R.drawable.mv_mapa,t("Corregir mapa OSM","Fix OSM map","Corregir mapa OSM"),"OpenStreetMap contributors",()->a.open("https://www.openstreetmap.org/fixthemap"));
+  nav(R.drawable.mv_mapa,"© IGN · CartoCiudad y PNOA",t("Condiciones de reutilización","Data reuse terms","Condicions de reutilització"),()->a.open("https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf"));
   nav(R.drawable.mv_metro,"© Renfe · Open Data Renfe","CC BY 4.0",()->a.open("https://data.renfe.com/dataset/horarios-cercanias"));
   nav(R.drawable.mv_mapa,"© GeoNames contributors","CC BY 4.0 · GeoNames",()->a.open("https://www.geonames.org/"));
   nav(R.drawable.mv_bici,"CityBikes · Valenbisi/JCDecaux",t("Datos de bicicletas","Bike data","Dades de bicicleta"),()->a.open("https://citybik.es/"));

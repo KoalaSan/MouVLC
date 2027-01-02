@@ -13,9 +13,10 @@ final class RouteServicePolicy {
  static long retryUntil(long now,String value){
   long delay=MINUTE;
   if(value!=null)try{
-   delay=Math.multiplyExact(Long.parseLong(value.trim()),1000L);
+   long seconds=Long.parseLong(value.trim());
+   delay=seconds>Long.MAX_VALUE/1000L?Long.MAX_VALUE:Math.max(0,seconds)*1000L;
   }catch(Exception e){try{delay=ZonedDateTime.parse(value.trim(),DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli()-now;}catch(Exception ignored){}}
-  return now+Math.max(MINUTE,Math.min(7*DAY,delay));
+  delay=Math.max(MINUTE,delay);return delay>Long.MAX_VALUE-now?Long.MAX_VALUE:now+delay;
  }
  static String userAgent(String version){return "MouVLC/"+(version==null?"unknown":version)+" (Android; https://github.com/KoalaSan/MouVLC)";}
 }

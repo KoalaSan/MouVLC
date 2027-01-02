@@ -11,6 +11,28 @@ import java.nio.file.*;
 class Network {
  static final ZoneId TZ=ZoneId.of("Europe/Madrid");
  static final String[] URLS={"https://www.metrovalencia.es/google_transit_feed/google_transit.zip","https://gateway.softoursistemas.com/auth/public/gtfs/atmv-publico/active","https://ssl.renfe.com/ftransit/Fichero_CER_FOMENTO/fomento_transit.zip"};
+ static final String RENFE=URLS[2];
+ static final String EMT_VAL="https://opendata.vlci.valencia.es/dataset/ab058cf8-ad3e-4d9c-ac89-0c6367ecf351/resource/c81b69e6-c082-44dc-acc6-66fc417b4e66/download/google_transit.zip";
+ static final String EMT_MALAGA="https://datosabiertos.malaga.eu/recursos/transporte/EMT/lineasYHorarios/google_transit.zip";
+ static final String CRTM="https://www.arcgis.com/sharing/rest/content/items/357e63c2904f43aeb5d8a267a64346d8/data";
+ static final String BILBAO="https://ctb-gtfs.s3.eu-south-2.amazonaws.com/metrobilbao.zip";
+ static final String COMPOSTELA="https://buses-compostela.github.io/gtfs.zip";
+ static boolean permittedUrl(String s){return RENFE.equals(s)||EMT_VAL.equals(s)||EMT_MALAGA.equals(s)||CRTM.equals(s)||BILBAO.equals(s)||COMPOSTELA.equals(s);}
+ static boolean permittedProvider(int provider){return provider==2;}
+ static final String IMPORT_NOTICE="Descarga directa no habilitada: condiciones del proveedor pendientes. Conserva tu copia anterior o importa un ZIP GTFS autorizado.";
+ static Network importLocal(InputStream source,File target)throws Exception{
+  File staged=new File(target+".import");
+  try{
+   try(InputStream in=source;FileOutputStream out=new FileOutputStream(staged)){
+    byte[] b=new byte[32768];int read;long total=0;
+    while((read=in.read(b))!=-1){if((total+=read)>45000000L)throw new IOException("GTFS demasiado grande");out.write(b,0,read);}
+   }
+   Network next=new Network(staged);
+   if(next.stops.isEmpty()||next.trips.isEmpty())throw new IOException("GTFS sin servicios");
+   Files.move(staged.toPath(),target.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+   return next;
+  }finally{staged.delete();}
+ }
  static final String[] names={"Metrovalencia","MetroBus","Cercanías Renfe","Red descargada"};
  static String norm(String x){return Normalizer.normalize(x.toLowerCase(Locale.ROOT),Normalizer.Form.NFD).replaceAll("\\p{M}","").trim();}
  static int sec(String x){int i=x.indexOf(':');return Integer.parseInt(x.substring(0,i))*3600+Integer.parseInt(x.substring(i+1,i+3))*60+Integer.parseInt(x.substring(i+4));}
@@ -63,6 +85,7 @@ class Network {
    String s;while((s=br.readLine())!=null)if(!s.trim().isEmpty()){r.values=r.parse(s);f.accept(r);}
   }
  }
+ String sourceModified="";
  Map<String,Stop> stops=new LinkedHashMap<>();
  Map<String,Trip> trips=new HashMap<>();
  Map<String,String[]> calendar=new HashMap<>();
@@ -193,6 +216,7 @@ class Network {
  }
  /** Download a public GTFS ZIP with a hard size limit. */
  static String fetchTo(String url,File target)throws IOException{
+  if(!permittedUrl(url))throw new IOException(IMPORT_NOTICE);
   String modified="";int redirects=0;
   while(true){
    HttpURLConnection h=(HttpURLConnection)new URL(url).openConnection();h.setUseCaches(false);
@@ -203,7 +227,8 @@ class Network {
     if(code==301||code==302||code==303||code==307||code==308){
      String next=h.getHeaderField("Location");h.disconnect();
      if(next==null||++redirects>4)throw new IOException("Too many redirects");
-     url=new URL(new URL(url),next).toString();continue;
+     URL redirect=new URL(new URL(url),next);if(!"https".equals(redirect.getProtocol()))throw new IOException("Redirección insegura");
+     url=redirect.toString();continue;
     }
     if(code!=200)throw new IOException("HTTP "+code);
     modified=h.getHeaderField("Last-Modified")==null?"":h.getHeaderField("Last-Modified");
@@ -219,7 +244,8 @@ class Network {
   }
  }
  static Network fetch(File target,int p)throws Exception{
-  HttpURLConnection h=(HttpURLConnection)new URL(URLS[p]).openConnection();h.setUseCaches(false);h.setConnectTimeout(15000);h.setReadTimeout(30000);h.setInstanceFollowRedirects(false);
+  if(!permittedProvider(p))throw new IOException(IMPORT_NOTICE);
+  HttpURLConnection h=(HttpURLConnection)new URL(URLS[p]).openConnection();h.setUseCaches(false);h.setConnectTimeout(15000);h.setReadTimeout(30000);h.setInstanceFollowRedirects(false);h.setRequestProperty("User-Agent","MouVLC/2.0 (Android; https://github.com/KoalaSan/MouVLC)");
   File tmp=new File(target+".part"),regional=new File(target+".regional");
   try{
    if(h.getResponseCode()!=200)throw new IOException("HTTP "+h.getResponseCode());
