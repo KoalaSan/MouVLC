@@ -155,23 +155,24 @@ class Explore {
     pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(3*u);pen.setColor(Color.WHITE);c.drawPath(pin,pen);
     pen.setStyle(Paint.Style.FILL);pen.setColor(0xffdf3538);c.drawPath(pin,pen);pen.setColor(Color.WHITE);c.drawCircle(px,py-24*u,5*u,pen);
    }
-   Location fix=Guide.fix!=null?Guide.fix:previewFix;
+   Location live=Guide.active&&freshFix(Guide.fix,12000,50)?Guide.fix:null;
+   Location fix=Guide.active?live:freshFix(previewFix,120000,1000)?previewFix:null;
    if(fix!=null&&fix.hasAccuracy()){
     float accuracy=(float)(fix.getAccuracy()*world()/(40075017*Math.cos(Math.toRadians(fix.getLatitude()))));
     pen.setColor(0x250560ec);c.drawCircle(x(mx(fix.getLongitude())),y(my(fix.getLatitude())),Math.min(accuracy,2f*getWidth()),pen);
    }
-   if(previewFix!=null&&(!Guide.active||Guide.fix==null))point(c,previewFix.getLatitude(),previewFix.getLongitude(),0xff075ae0);
-   if(Guide.fix!=null){
-    float gx=x(mx(Guide.fix.getLongitude())),gy=y(my(Guide.fix.getLatitude()));
+   if(!Guide.active&&fix!=null)point(c,fix.getLatitude(),fix.getLongitude(),0xff075ae0);
+   if(live!=null){
+    float gx=x(mx(live.getLongitude())),gy=y(my(live.getLatitude()));
     if(Guide.active&&Guide.route!=null){
-     c.save();c.translate(gx,gy);c.rotate(Guide.fix.hasBearing()?Guide.fix.getBearing():0);
+     c.save();c.translate(gx,gy);c.rotate(live.hasBearing()?live.getBearing():0);
      pen.setStyle(Paint.Style.FILL);pen.setColor(Color.WHITE);
      Path car=new Path();car.moveTo(0,-14*u);car.lineTo(11*u,12*u);car.lineTo(0,7*u);car.lineTo(-11*u,12*u);car.close();
      pen.setStrokeWidth(3*u);pen.setStyle(Paint.Style.FILL_AND_STROKE);c.drawPath(car,pen);
      pen.setStyle(Paint.Style.FILL);pen.setColor(0xff075ae0);Path inner=new Path();
      inner.moveTo(0,-10*u);inner.lineTo(7*u,8*u);inner.lineTo(0,4*u);inner.lineTo(-7*u,8*u);inner.close();c.drawPath(inner,pen);
      c.restore();
-    }else point(c,Guide.fix.getLatitude(),Guide.fix.getLongitude(),0xff075ae0);
+    }else point(c,live.getLatitude(),live.getLongitude(),0xff075ae0);
    }
   }
   void center(double lat,double lon,double z){cx=mx(lon);cy=my(lat);zoom=z;invalidate();}
@@ -258,7 +259,7 @@ class Explore {
   floatView(top,land()?dp(330):-1,-2,Gravity.TOP|Gravity.START,10,8);
   floatView(panel,land()?dp(305):-1,-2,Gravity.BOTTOM|Gravity.END,8,6);
   LinearLayout controls=a.box(false);
-  for(int dir:new int[]{1,-1,0}){TextView z=btn(controls,dir==1?"+":dir<0?"−":"◎",0,()->{if(dir==0){follow=true;if(Guide.active)sync();else gps();}else map.change(map.zoom+dir,map.getWidth()/2,map.getHeight()/2);});z.setTextSize(23);z.setContentDescription(dir==0?"Mi ubicación":dir>0?"Ampliar":"Reducir");}
+  for(int dir:new int[]{1,-1,0}){TextView z=btn(controls,dir==1?"+":dir<0?"−":"◎",0,()->{if(dir==0){follow=true;if(Guide.active)sync();else centerLocation();}else map.change(map.zoom+dir,map.getWidth()/2,map.getHeight()/2);});z.setTextSize(23);z.setContentDescription(dir==0?"Centrar mi ubicación":dir>0?"Ampliar":"Reducir");}
 
   TextView credit=new TextView(a);credit.setText(" © OpenStreetMap contributors ");credit.setTextSize(11);credit.setTextColor(0xff103450);credit.setBackgroundColor(0xeeffffff);credit.setOnClickListener(v->a.open("https://www.openstreetmap.org/copyright"));
   map.aerial=yes("aerial");map.localOnly=yes("offlineLayer");
@@ -280,7 +281,7 @@ class Explore {
     if(start==null&&!autoLocationStarted&&!locating&&zones.stored().isEmpty()&&hasLocation()){
      autoLocationStarted=true;
      navigation=false;
-     gps();
+     centerLocation();
     }
    }
   });
@@ -312,7 +313,7 @@ class Explore {
    TextView origin=btn(fields,start.name,R.drawable.mv_ubicacion,()->search(true,""));origin.setSingleLine();origin.setTextSize(16);
    prompt=btn(fields,end.name,R.drawable.nav_search,()->search(false,""));prompt.setSingleLine();prompt.setTextSize(16);
    TextView swap=new TextView(a);swap.setText("⇅");swap.setGravity(Gravity.CENTER);swap.setTextSize(24);swap.setTextColor(a.ink);swap.setContentDescription("Invertir ruta");
-   swap.setOnClickListener(v->{Place tmp=start;start=end;end=tmp;plan();});pair.addView(swap,dp(48),dp(56));
+   swap.setOnClickListener(v->{cancelGPS();Place tmp=start;start=end;end=tmp;plan();});pair.addView(swap,dp(48),dp(56));
   }else{
   prompt=btn(top,end==null?"¿Adónde vas?":end.name,R.drawable.nav_search,()->search(false,""));prompt.setSingleLine();prompt.setTextSize(18);prompt.setElevation(dp(3));prompt.setBackground(a.shape(a.card,28));}
   HorizontalScrollView modeScroll=new HorizontalScrollView(a);
@@ -334,13 +335,13 @@ class Explore {
    v.setPadding(dp(6),dp(4),dp(6),dp(4));v.setTextSize(11);
    if(selected){primary(v);modeScroll.post(()->modeScroll.scrollTo(Math.max(0,v.getLeft()-dp(115)),0));}
   }
-  if(mode==16&&!outside()&&(Guide.roads==null||Guide.roads.area==null)){
+  if(mode==16&&!national){
    TextView operator=btn(top,activeNet()==null?"Red: "+a.names()[a.p]:"Red: "+a.names()[a.p]+" · Horarios",0,()->{
     if(Guide.active||a.busy)return;
     new AlertDialog.Builder(a).setTitle("Red de transporte").setItems(a.names(),(dialog,index)->{
      if(a.p==index)return;
      a.p=index;prefs.edit().putInt("provider",index).apply();a.net=null;publicRide=null;publicRides=Collections.emptyList();publicQueried=false;walkToStop=walkFromStop=null;
-     a.load(false);
+     plan();
     }).show();
    });
    operator.setTextSize(12);
@@ -384,7 +385,7 @@ class Explore {
     v.setTextColor(a.dark?0xff64e2b4:0xff00654c);
     v.setOnClickListener(w->publicSteps());
    }else a.label(panel,message.isEmpty()?"Sin horarios locales en este intervalo":message,18,true);
-   if(publicRide!=null)a.label(panel,walkToStop==null?"Acceso a pie sin ruta en la red local":"Camina a "+publicRide.t.calls.get(publicRide.i).stop.name+" · "+walkToStop.summary(),14,false);
+   if(publicRide!=null)a.label(panel,walkToStop==null?"Acceso a pie sin ruta local; horario con margen estimado. Comprueba el recorrido.":"Camina a "+publicRide.t.calls.get(publicRide.i).stop.name+" · "+walkToStop.summary(),14,false);
    if(publicRide!=null)a.label(panel,walkFromStop==null?"Salida a pie sin ruta en la red local":"Desde la última parada · "+walkFromStop.summary(),14,false);
   }else if(route!=null){TextView v=a.label(panel,route.summary()+"  ·  Estimación",18,true);v.setTextColor(a.dark?0xff64e2b4:0xff00654c);v.setOnClickListener(w->steps());}
   else a.label(panel,message.isEmpty()?(end==null?(Guide.roads!=null&&Guide.roads.area!=null?Guide.roads.area.name:"Explora el mapa"):"Elige el origen"):message,18,true);
@@ -395,8 +396,8 @@ class Explore {
   }
   if((start!=null||end!=null)&&(land()||start==null||end==null)){
    LinearLayout l=a.box(true);a.add(panel,l);TextView v=btn(l,start==null?"Elegir origen":start.name,0,()->search(true,""));v.setSingleLine();
-   if(end!=null&&start!=null)btn(l,"⇅ Invertir",0,()->{Place p=start;start=end;end=p;plan();});
-   btn(l,"Limpiar",0,()->{start=end=null;plan();});
+   if(end!=null&&start!=null)btn(l,"⇅ Invertir",0,()->{cancelGPS();Place p=start;start=end;end=p;plan();});
+   btn(l,"Limpiar",0,()->{cancelGPS();start=end=null;plan();});
   }else if(!land()&&end==null)a.label(panel,"Busca un lugar o mantén pulsado el mapa.",14,false);
   if(end==null&&!land()&&mode!=16){
    HorizontalScrollView categories=new HorizontalScrollView(a);categories.setHorizontalScrollBarEnabled(false);
@@ -407,7 +408,13 @@ class Explore {
   }
 
   if(expanded&&end!=null)btn(panel,"Descargar zona del destino",0,zones::open);
-  if(expanded&&start!=null&&end!=null&&Guide.roads!=null&&Guide.roads.inRegion(start)&&Guide.roads.inRegion(end)&&mode!=2)
+  if(mode==16&&start!=null&&end!=null&&!Guide.active){
+   if(!outside()&&publicRide==null&&!message.equals("Consultando horarios locales…")){
+    LinearLayout transitActions=a.box(true);a.add(panel,transitActions);
+    btn(transitActions,"Horarios sin conexión",0,zones::timetables);
+    btn(transitActions,"Consultar online",0,()->{national=true;plan();requestPreview();});
+   }else if(national)btn(panel,"Usar horarios locales",0,()->{national=false;plan();});
+  }else if(expanded&&start!=null&&end!=null&&Guide.roads!=null&&Guide.roads.inRegion(start)&&Guide.roads.inRegion(end)&&mode!=2)
    btn(panel,national?"Usar red local":"Consultar red nacional",0,()->{national=!national;plan();});
   if(expanded&&!land()){
    LinearLayout l=a.box(true);a.add(panel,l);btn(l,"Casa",0,()->saved("Casa"));btn(l,"Trabajo",0,()->saved("Trabajo"));btn(l,"Coche",0,()->saved("Coche"));
@@ -445,12 +452,12 @@ class Explore {
     Departure d=departures.get(i);a.label(panel,Network.clock(d.time)+" · L"+d.line+" "+d.head,13,false);
    }
    LinearLayout actions=a.box(true);a.add(panel,actions);
-   btn(actions,"Origen",0,()->{start=place(stop);selectedPublicStop=null;plan();});
+   btn(actions,"Origen",0,()->{cancelGPS();start=place(stop);selectedPublicStop=null;plan();});
    btn(actions,"Destino",0,()->{end=place(stop);selectedPublicStop=null;plan();});
   }
   LinearLayout actions=a.box(true);a.add(panel,actions);if(end!=null&&route==null&&publicRide==null){
    btn(actions,"Guardar",0,()->save(end));btn(actions,"Compartir",0,()->share(end));
-  }else btn(actions,"Más",0,this::menu);
+  }btn(actions,"Más",0,this::menu);
   if(route!=null||mode==16&&publicRide!=null)btn(actions,route!=null?"Pasos":"Paradas",0,route!=null?this::steps:this::publicSteps);else if(end==null)btn(actions,"Mapas",0,zones::open);
   boolean outside=outside(); boolean supported=mode!=2;
   String actionText=outside&&!Guide.active?(start==null?"Usar GPS":!supported?"Centrar":previews.isEmpty()?"Ver rutas":mode==16?"Tramos":"Iniciar"):Guide.active?"Finalizar":route!=null?"Iniciar":mode==16?(publicRide!=null?"Seguir viaje":start==null?"Mi ubicación":end==null?"Elegir destino":"Consultar"):end==null?"Buscar":start==null?"Usar GPS":"Calcular";
@@ -557,7 +564,7 @@ class Explore {
   long now=ZonedDateTime.now(Network.TZ).toEpochSecond();
   for(Network.Stop from:starts){
    Route walk=walking(origin,from);access.put(from,walk);
-   long walkSeconds=walk==null?0:walk.seconds;
+   long walkSeconds=GpsPolicy.accessSeconds(walk==null?-1:walk.seconds,distance(origin.lat,origin.lon,from.lat,from.lon));
    for(Network.Stop to:ends){
     if(from==to)continue;
     ZonedDateTime departure=Instant.ofEpochSecond(now+walkSeconds).atZone(Network.TZ);
@@ -570,7 +577,7 @@ class Explore {
   if(unique.isEmpty()){
    Map<String,Network.Ride> transfers=new HashMap<>();
    for(Network.Stop from:starts)for(Network.Stop to:ends)if(from!=to){
-    Route walk=access.get(from);long seconds=walk==null?0:walk.seconds;
+    Route walk=access.get(from);long seconds=GpsPolicy.accessSeconds(walk==null?-1:walk.seconds,distance(origin.lat,origin.lon,from.lat,from.lon));
     ZonedDateTime departure=Instant.ofEpochSecond(now+seconds).atZone(Network.TZ);
     for(Network.Ride ride:net.changes(from,to,departure,12)){
      String key=ride.t.line+"|"+ride.start+"|"+ride.next.t.line+"|"+ride.next.start;
@@ -616,10 +623,13 @@ class Explore {
  boolean national;
  boolean hasRenfe(){return a.p==2&&start!=null&&end!=null&&Catalog.matchingRenfe(new File(a.getFilesDir(),"renfe"),start.lat,start.lon,end.lat,end.lon,renfeCache)!=null;}
  boolean outside(){
-  if(mode==16&&hasRenfe())return false;
-  return end!=null&&Guide.roads!=null&&(national||mode==16&&Guide.roads.area!=null||!Guide.roads.inRegion(end)||(start!=null&&!Guide.roads.inRegion(start)));
+  if(end==null||Guide.roads==null)return false;
+  boolean outsideGraph=!Guide.roads.inRegion(end)||(start!=null&&!Guide.roads.inRegion(start));
+  if(mode==16)return GpsPolicy.onlineTransit(national,activeNet()!=null||a.file().isFile(),outsideGraph,Guide.roads.area!=null);
+  return national||outsideGraph;
  }
  void requestPreview(){
+  if(start==null||end==null){toast("Elige origen y destino");return;}
   final Place from=start,to=end;final int id=token;
   final int selectedMode=mode;final boolean transit=mode==16,train=transit&&a.p==2;
   final String when=departure==null?"":"&time="+Uri.encode(departure.toString());
@@ -682,7 +692,7 @@ class Explore {
   if(start==null||end==null||Guide.roads==null){refresh();map.fit();return;}
   if(mode==16){
    publicRide=null;publicRides=Collections.emptyList();publicPlan=null;walkToStop=walkFromStop=null;
-   if(activeNet()==null&&!a.busy)a.load(false);
+   if(activeNet()==null&&!a.busy&&a.file().isFile())a.load(false);
    if(activeNet()!=null){
     publicQueried=true;
     message="Consultando horarios locales…";refresh();
@@ -696,14 +706,14 @@ class Explore {
       refresh();map.invalidate();map.post(()->map.fit());
      });
     });
-   }else refresh();
+   }else {message=a.busy?"Abriendo horarios descargados…":"No hay horarios locales cargados";refresh();}
    return;
   }
   Place s=start,d=end;int m=mode,skip=avoid();boolean shortWay=yes("short");message="Calculando…";refresh();
   calculation=worker.submit(()->{Route r=Guide.roads.route(s,d,m,skip,shortWay);a.runOnUiThread(()->{
    if(a.isDestroyed()||token!=id)return;route=r;message=r==null?"Sin ruta local · Revisa los puntos":"";refresh();map.post(()->map.fit());});});
  }
- void choose(Place p){new AlertDialog.Builder(a).setTitle(p.name).setItems(new String[]{"Ir aquí","Salir de aquí","Guardar lugar","Compartir punto","Descargar esta zona"},(d,i)->{if(i==4)zones.configure(p);else if(i==2)save(p);else if(i==3)share(p);else{if(i==0)end=p;else start=p;plan();}}).show();}
+ void choose(Place p){new AlertDialog.Builder(a).setTitle(p.name).setItems(new String[]{"Ir aquí","Salir de aquí","Guardar lugar","Compartir punto","Descargar esta zona"},(d,i)->{if(i==4)zones.configure(p);else if(i==2)save(p);else if(i==3)share(p);else{if(i==0)end=p;else {cancelGPS();start=p;}plan();}}).show();}
  void search(boolean origin,String initial){
   if(Guide.roads==null){toast("Preparando el índice local");return;}
   LinearLayout l=a.box(false);l.setBackground(a.shape(a.card,22));l.setPadding(dp(12),dp(12),dp(12),dp(8));
@@ -782,7 +792,7 @@ class Explore {
     }).show();
   });
   q.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int x,int y,int z){}public void onTextChanged(CharSequence s,int x,int y,int z){}public void afterTextChanged(android.text.Editable e){q.removeCallbacks(filter);list.setAdapter(null);online.setVisibility(View.GONE);hint.setText("Buscando…");q.postDelayed(filter,160);}});
-  list.setOnItemClickListener((v,w,i,id)->{Place p=(Place)list.getItemAtPosition(i);dialog.dismiss();if(origin)start=p;else end=p;plan();});dialog.show();dialog.getWindow().setLayout(a.getResources().getDisplayMetrics().widthPixels-dp(20),-2);q.setText(initial);dialog.setOnDismissListener(x->q.removeCallbacks(filter));if(initial.isEmpty()){q.requestFocus();dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);}
+  list.setOnItemClickListener((v,w,i,id)->{Place p=(Place)list.getItemAtPosition(i);dialog.dismiss();if(origin){cancelGPS();start=p;}else end=p;plan();});dialog.show();dialog.getWindow().setLayout(a.getResources().getDisplayMetrics().widthPixels-dp(20),-2);q.setText(initial);dialog.setOnDismissListener(x->q.removeCallbacks(filter));if(initial.isEmpty()){q.requestFocus();dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);}
  }
  static class City extends Place {
   final List<double[]> rings=new ArrayList<>();
@@ -986,13 +996,13 @@ class Explore {
    });
   });
  }
- boolean navigation;LocationListener once;Location pendingFix;final Handler gpsHandler=new Handler(Looper.getMainLooper());Runnable gpsTimeout;
+ boolean navigation,useFixAsOrigin=true;LocationListener once;Location pendingFix;final Handler gpsHandler=new Handler(Looper.getMainLooper());Runnable gpsTimeout;
  boolean precise(){return a.checkSelfPermission("android.permission.ACCESS_FINE_LOCATION")==PackageManager.PERMISSION_GRANTED;}
  boolean hasLocation(){return precise()||a.checkSelfPermission("android.permission.ACCESS_COARSE_LOCATION")==PackageManager.PERMISSION_GRANTED;}
- void request(boolean nav){
-  navigation=nav;ArrayList<String> permissions=new ArrayList<>();
-  if(!hasLocation()){permissions.add("android.permission.ACCESS_COARSE_LOCATION");permissions.add("android.permission.ACCESS_FINE_LOCATION");}
-  else if(nav&&!precise())permissions.add("android.permission.ACCESS_FINE_LOCATION");
+ void request(boolean nav){request(nav,true);}
+ void request(boolean nav,boolean asOrigin){
+  cancelGPS();navigation=nav;useFixAsOrigin=asOrigin;ArrayList<String> permissions=new ArrayList<>();
+  if(!hasLocation()||nav&&!precise()){permissions.add("android.permission.ACCESS_COARSE_LOCATION");permissions.add("android.permission.ACCESS_FINE_LOCATION");}
   if(nav&&Build.VERSION.SDK_INT>=33&&a.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=PackageManager.PERMISSION_GRANTED)permissions.add("android.permission.POST_NOTIFICATIONS");
   if(permissions.isEmpty())permission();else a.requestPermissions(permissions.toArray(new String[0]),51);
  }
@@ -1003,31 +1013,41 @@ class Explore {
    .setMessage("Usaremos el GPS de este teléfono para mostrar dónde estás y avisarte de las paradas. Los horarios son programados: no hay posición en directo del autobús o metro. El seguimiento continúa en segundo plano hasta que lo finalices.")
    .setPositiveButton("Iniciar seguimiento",(dialog,index)->request(true)).setNegativeButton("Ahora no",null).show();
  }
- void gps(){request(false);}
- void cancelGPS(){if(once!=null){a.getSystemService(LocationManager.class).removeUpdates(once);once=null;}if(gpsTimeout!=null){gpsHandler.removeCallbacks(gpsTimeout);gpsTimeout=null;}pendingFix=null;}
+ void gps(){request(false,true);}
+ void centerLocation(){request(false,false);}
+ static boolean freshFix(Location l,long maxAge,float maxAccuracy){
+  return l!=null&&l.hasAccuracy()&&GpsPolicy.accepts(l.getLatitude(),l.getLongitude(),l.getAccuracy(),SystemClock.elapsedRealtime()-l.getElapsedRealtimeNanos()/1000000,maxAge,maxAccuracy);
+ }
+ void cancelGPS(){LocationListener listener=once;once=null;if(listener!=null)try{a.getSystemService(LocationManager.class).removeUpdates(listener);}catch(RuntimeException ignored){}if(gpsTimeout!=null){gpsHandler.removeCallbacks(gpsTimeout);gpsTimeout=null;}pendingFix=null;}
  void acceptOrigin(Location l,LocationListener target){
-  if(l==null||once!=target)return;
-  cancelGPS();previewFix=new Location(l);
-  String label="Mi ubicación";
-  if(l.getAccuracy()>50){label+=" · ±"+Math.round(l.getAccuracy())+" m";toast("Origen aproximado (±"+Math.round(l.getAccuracy())+" m). Comprueba el punto en el mapa.");}
-  start=new Place(l.getLatitude(),l.getLongitude(),label);
-  if(map!=null){map.center(l.getLatitude(),l.getLongitude(),16);follow=true;map.invalidate();}
-  plan();
+  if(once!=target||!freshFix(l,15000,1000))return;
+  boolean asOrigin=useFixAsOrigin;cancelGPS();applyLocation(l,asOrigin);
+ }
+ void applyLocation(Location l,boolean asOrigin){
+  if(!freshFix(l,15000,1000))return;
+  previewFix=new Location(l);
+  if(asOrigin){
+   String label="Mi ubicación";
+   if(l.getAccuracy()>50){label+=" · ±"+Math.round(l.getAccuracy())+" m";toast("Origen aproximado (±"+Math.round(l.getAccuracy())+" m). Comprueba el punto en el mapa.");}
+   start=new Place(l.getLatitude(),l.getLongitude(),label);plan();
+  }else if(map!=null){map.center(l.getLatitude(),l.getLongitude(),16);follow=true;map.invalidate();}
  }
  void permission(){
   if(!hasLocation()){toast("Sin permiso de ubicación. Puedes elegir el origen manualmente.");return;}
   if(navigation&&!precise()){toast("Para iniciar el seguimiento, concede ubicación precisa y vuelve a intentarlo.");return;}
   LocationManager manager=a.getSystemService(LocationManager.class);
   cancelGPS();
-  if(navigation&&(route!=null||mode==16&&publicRide!=null)){
+  if(navigation){
+   if(route==null&&!(mode==16&&publicRide!=null)){toast("Calcula una ruta antes de iniciar la guía");return;}
+   if(!manager.isProviderEnabled(LocationManager.GPS_PROVIDER)){toast("Activa el GPS antes de iniciar la guía");return;}
    Guide.route=mode==16?null:route;Guide.transitRide=mode==16?publicRide:null;Guide.end=end;
    Guide.shortest=yes("short");Guide.avoid=avoid();follow=true;
-   a.startForegroundService(new Intent(a,Guide.class));return;
+   try{a.startForegroundService(new Intent(a,Guide.class));}catch(RuntimeException ex){Guide.route=null;Guide.transitRide=null;Guide.end=null;toast("No se pudo iniciar la guía. Revisa los permisos y el GPS.");}return;
   }
   toast("Buscando ubicación…");
   once=new LocationListener(){public void onLocationChanged(Location l){
-    if(once!=this||!l.hasAccuracy()||l.getAccuracy()>1000)return;
-    if(pendingFix==null||l.getAccuracy()<pendingFix.getAccuracy())pendingFix=new Location(l);
+    if(once!=this||!freshFix(l,15000,1000))return;
+    if(!freshFix(pendingFix,15000,1000)||l.getAccuracy()<pendingFix.getAccuracy())pendingFix=new Location(l);
     if(l.getAccuracy()<=50)acceptOrigin(l,this);
    }
    public void onStatusChanged(String s,int i,Bundle b){}public void onProviderEnabled(String s){}public void onProviderDisabled(String s){}};
@@ -1044,7 +1064,7 @@ class Explore {
   LocationListener target=once;
   gpsTimeout=()->{
    if(once!=target)return;
-   if(pendingFix!=null)acceptOrigin(pendingFix,target);
+   if(freshFix(pendingFix,15000,1000))acceptOrigin(pendingFix,target);
    else{cancelGPS();toast("No se recibió ubicación. Elige el origen manualmente.");}
   };
   gpsHandler.postDelayed(gpsTimeout,15000);

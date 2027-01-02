@@ -80,25 +80,27 @@ public class Guide extends Service implements LocationListener {
   if(!active||rerouting)return;
   long now=SystemClock.elapsedRealtime();
   float allowedAccuracy=transitRide==null?35:50;
-  if(!l.hasAccuracy()||l.getAccuracy()>allowedAccuracy||now-l.getElapsedRealtimeNanos()/1000000>6000){quiet();fix=null;update(transitRide==null?"GPS impreciso · Guía en pausa":"GPS impreciso · próxima parada sigue siendo la prevista");return;}
+  if(!Explore.freshFix(l,6000,allowedAccuracy)){quiet();fix=null;update(transitRide==null?"GPS impreciso · Guía en pausa":"GPS impreciso · próxima parada sigue siendo la prevista");return;}
   if(fix!=null&&l.distanceTo(fix)>70*Math.max(1,(now-stamp)/1000.)+45)return;
   fix=l;stamp=now;
   if(transitRide!=null){updateTransit(l);return;}
-  Route r=route;
+  Route r=route;if(r==null)return;
   if(!track.update(r,l.getLatitude(),l.getLongitude(),l.getAccuracy(),now)){
    quiet();update("Fuera de la ruta · Verificando GPS");
    if(r.online&&track.misses>=4){update("Fuera de ruta · Vuelve a planificar");return;}if(track.misses>=4&&roads!=null&&end!=null){
     rerouting=true;update("Recalculando…");
     Place origin=new Place(l.getLatitude(),l.getLongitude(),"GPS"),target=end;
-    work.execute(()->{Route replacement=roads.route(origin,target,r.mode,avoid,shortest);timer.post(()->{
-     if(!active||route!=r)return;rerouting=false;track.misses=0;
+    final Roads graph=roads;
+    work.execute(()->{Route candidate=null;try{candidate=graph.route(origin,target,r.mode,avoid,shortest);}catch(RuntimeException ignored){}
+     final Route replacement=candidate;timer.post(()->{
+     rerouting=false;if(!active||route!=r)return;track.misses=0;
      if(replacement!=null){route=replacement;track=new Tracker();last=-1;update("Ruta actualizada");}
-     else update("Sin alternativa local");});});
+     else update("Sin alternativa local · revisa la ruta");});});
    }return;
   }
    int i=track.maneuver(r);double left=r.dist[i]-track.progress;
-   if(r.dist[r.last()]-track.progress<18&&l.getAccuracy()<22&&prefs.getBoolean("arrival",true)){
-    if(last!=-2){alert("Fin de la ruta");last=-2;}update("Fin de la ruta · Pulsa Finalizar");return;
+   if(GpsPolicy.arrived(r.dist[r.last()]-track.progress,l.getAccuracy())){
+    if(last!=-2){if(prefs.getBoolean("arrival",true))alert("Fin de la ruta");last=-2;}update("Fin de la ruta · Pulsa Finalizar");return;
    }
    int step=left<25?2:left<(r.mode<=2?180:70)?1:0;
    if(last!=i){last=i;stage=0;}

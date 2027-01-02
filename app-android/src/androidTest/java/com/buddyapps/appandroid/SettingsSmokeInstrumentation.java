@@ -68,12 +68,39 @@ public final class SettingsSmokeInstrumentation extends Instrumentation {
     require(activity.explore.navHud!=null && activity.explore.navHud.getParent()==activity.explore.root && activity.explore.navHud.getVisibility()==View.GONE,"inactive navigation HUD attached once and hidden");
     for(int i=0;i<activity.explore.navHud.getChildCount();i++)require(activity.explore.navHud.getChildAt(i).getParent()==activity.explore.navHud,"navigation HUD single-parent child");
    });
+   final Roads.Place original=new Roads.Place(39.4672,-.3774,"QA origen manual"),destination=new Roads.Place(39.4581,-.3539,"QA destino");
+   ui(()->{Explore map=activity.explore;map.start=original;map.end=destination;map.mode=1;map.plan();});
+   long untilRoute=SystemClock.elapsedRealtime()+15000;boolean[] routeReady={false};
+   while(!routeReady[0]&&SystemClock.elapsedRealtime()<untilRoute){runOnMainSync(()->routeReady[0]=activity.explore.route!=null);if(!routeReady[0])SystemClock.sleep(120);}
+   require(routeReady[0],"actual offline car route calculated");
+   ui(()->{
+    Explore map=activity.explore;Roads.Route previous=map.route;
+    require(contains(labels(map.panel),"Estimación")&&contains(labels(map.panel),"Iniciar"),"car route result and guide entry visible");
+    android.location.Location fix=new android.location.Location("synthetic-offline");
+    fix.setLatitude(39.47);fix.setLongitude(-.38);fix.setAccuracy(8);fix.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
+    int token=map.token;
+    map.applyLocation(fix,false);
+    require(map.start==original&&map.end==destination&&map.token==token&&map.route==previous,"centering GPS preserves selected route and calculation");
+    require(map.previewFix!=null&&map.previewFix.getLatitude()==39.47,"fresh preview");
+    fix.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos()-30000000000L);
+    map.applyLocation(fix,true);
+    require(map.start==original,"stale fix cannot replace manual origin");
+    fix.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
+    map.applyLocation(fix,true);
+    require(map.start!=original&&map.end==destination&&map.start.lat==39.47,"explicit fresh origin changes route");
+    map.start=original;map.end=destination;map.selectMode(3);
+   });
+   untilRoute=SystemClock.elapsedRealtime()+15000;routeReady[0]=false;
+   while(!routeReady[0]&&SystemClock.elapsedRealtime()<untilRoute){runOnMainSync(()->routeReady[0]=activity.explore.route!=null&&activity.explore.route.mode==8);if(!routeReady[0])SystemClock.sleep(120);}
+   require(routeReady[0],"actual offline walking route calculated");
+   capture(activity,"qa-gps-walking");
+   ui(()->{Explore map=activity.explore;map.start=map.end=null;map.previewFix=null;map.mode=1;map.plan();});
    Class<?> release=Class.forName("com.buddyapps.appandroid.SuiteUpdates$Release");Constructor<?> constructor=release.getDeclaredConstructors()[0];constructor.setAccessible(true);
-   Object r=constructor.newInstance("v2.0.4","2.0.4","MouVLC-2.0.4.apk",new String(new char[64]).replace('\0','a'),31L,100L,"Notas sintéticas");
+   Object r=constructor.newInstance("v2.0.5","2.0.5","MouVLC-2.0.5.apk",new String(new char[64]).replace('\0','a'),32L,100L,"Notas sintéticas");
    SuiteUpdates u=activity.updates;
    ui(()->{
     invoke(u,"offer",new Class<?>[]{release},r);
-    ArrayList<String> shown=panel(u);require(contains(shown,"2.0.4")&&contains(shown,"Notas sintéticas")&&contains(shown,"100 bytes")&&contains(shown,"Actualizar ahora")&&contains(shown,"Más tarde")&&contains(shown,"Disponible"),"offer hero/version, notes, size, actions");
+    ArrayList<String> shown=panel(u);require(contains(shown,"2.0.5")&&contains(shown,"Notas sintéticas")&&contains(shown,"100 bytes")&&contains(shown,"Actualizar ahora")&&contains(shown,"Más tarde")&&contains(shown,"Disponible"),"offer hero/version, notes, size, actions");
    });capture(activity,"qa-update-offer");
    ui(()->{
     invoke(u,"renderDownload",new Class<?>[]{release},r);
