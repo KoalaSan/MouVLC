@@ -37,6 +37,9 @@ final class Area {
  }
  interface Progress {void update(String status);}
  static void check()throws InterruptedIOException{if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();}
+ static long lastDownload,downloadBlockedUntil;
+ static synchronized boolean allowDownload(){long now=System.currentTimeMillis();if(now<downloadBlockedUntil||now-lastDownload<30000)return false;lastDownload=now;return true;}
+ static synchronized void throttle(String header){downloadBlockedUntil=RouteServicePolicy.retryUntil(System.currentTimeMillis(),header);}
  static class Download {
   volatile HttpURLConnection connection;
   volatile boolean cancelled;
@@ -47,13 +50,15 @@ final class Area {
    File raw=File.createTempFile("source",".tmp",dir);
    try{
     check();if(cancelled)throw new InterruptedIOException();
+    if(!allowDownload())throw new IOException("Espera antes de descargar otra zona.");
     progress.update("Consultando calles de OpenStreetMap…");
     HttpURLConnection h=(HttpURLConnection)new URL(SERVICE+URLEncoder.encode(area.query(),"UTF-8")).openConnection();
     connection=h;h.setUseCaches(false);h.setConnectTimeout(12000);h.setReadTimeout(55000);
     h.setRequestProperty("User-Agent","MouVLC/2.0 (Android; https://github.com/KoalaSan/MouVLC)");
     h.setRequestProperty("Accept-Encoding","gzip");
     try{
-     if(h.getResponseCode()!=200)throw new IOException("Servicio de mapas ocupado (HTTP "+h.getResponseCode()+"). Prueba más tarde.");
+     int code=h.getResponseCode();if(code==429||code==503)throttle(h.getHeaderField("Retry-After"));
+     if(code!=200)throw new IOException("Servicio de mapas ocupado (HTTP "+code+"). Prueba más tarde.");
      try(InputStream in="gzip".equalsIgnoreCase(h.getContentEncoding())?new GZIPInputStream(h.getInputStream()):h.getInputStream();FileOutputStream out=new FileOutputStream(raw)){
       byte[] buf=new byte[32768];int n,bytes=0,notified=0;
       while((n=in.read(buf))!=-1){

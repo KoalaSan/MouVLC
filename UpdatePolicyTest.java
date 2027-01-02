@@ -18,6 +18,9 @@ public final class UpdatePolicyTest {
   check(!UpdatePolicy.sameSigners(new byte[][]{{1}},new byte[][]{{2}}));
   check(!UpdatePolicy.sameSigners(new byte[][]{{1},{1}},new byte[][]{{1},{2}}));
   check(!UpdatePolicy.sameSigners(null,new byte[][]{{1}}));
+  check(UpdatePolicy.shouldCheck(false,100000,0));check(!UpdatePolicy.shouldCheck(false,100000,99999));check(UpdatePolicy.shouldCheck(true,100000,99999));
+  check(!UpdatePolicy.shouldPrompt(false,100000,29,29,99999));check(UpdatePolicy.shouldPrompt(true,100000,29,29,99999));check(UpdatePolicy.shouldPrompt(false,100000,30,29,99999));check(UpdatePolicy.shouldPrompt(false,21600100,29,29,100));
+  check(UpdatePolicy.percent(50,100)==50&&UpdatePolicy.percent(101,100)==100&&UpdatePolicy.percent(-2,100)==0&&UpdatePolicy.percent(1,0)==0);
   System.out.println("UpdatePolicy: all checks OK");
  }
 }

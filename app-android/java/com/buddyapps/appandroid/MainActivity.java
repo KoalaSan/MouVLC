@@ -14,9 +14,19 @@ import java.time.format.DateTimeFormatter;
 import static com.buddyapps.appandroid.Network.*;
 
 public class MainActivity extends Activity {
- Explore explore; SuiteUpdates updates; boolean resumed;
- protected void onResume(){super.onResume();resumed=true;if(updates!=null)updates.automatic();}
- protected void onPause(){resumed=false;super.onPause();}
+ Explore explore; SuiteUpdates updates; boolean resumed,onboardingActive,diagnosticOfferActive;
+ protected void onResume(){super.onResume();resumed=true;getWindow().getDecorView().post(this::firstLaunchOrChecks);}
+ void firstLaunchOrChecks(){if(!resumed||isFinishing()||isDestroyed()||Guide.active||onboardingActive||diagnosticOfferActive)return;
+  if(!prefs.getBoolean("suite-onboarding-complete",false)){
+   boolean fresh=false;try{android.content.pm.PackageInfo info=getPackageManager().getPackageInfo(getPackageName(),0);fresh=info.firstInstallTime==info.lastUpdateTime;}catch(Exception ignored){}
+   if(fresh){onboardingActive=true;SettingsPanel.onboarding(this,true);return;}
+   prefs.edit().putBoolean("suite-onboarding-complete",true).apply();
+  }
+  if(CrashLog.offerPending(this))return;
+  if(updates!=null)updates.automatic();
+ }
+ void finishOnboarding(){prefs.edit().putBoolean("suite-onboarding-complete",true).apply();onboardingActive=false;getWindow().getDecorView().post(this::firstLaunchOrChecks);}
+ protected void onPause(){resumed=false;if(updates!=null)updates.detach();super.onPause();}
  protected void onDestroy(){if(explore!=null)explore.close();super.onDestroy();}
  public void onRequestPermissionsResult(int code,String[] perms,int[] results){super.onRequestPermissionsResult(code,perms,results);if(code==51)explore.permission();}
  public void onConfigurationChanged(android.content.res.Configuration c){super.onConfigurationChanged(c);if(tab==5)render();}
@@ -53,13 +63,35 @@ public class MainActivity extends Activity {
   if(busy)return;busy=true;error="";render();File f=file();int provider=p;
   Network cached=refresh||cache[p]==null?null:cache[p].get();
   new Thread(()->{
-   try{if(provider==3&&!f.exists())throw new IOException("Descarga una red en Mapas → Horarios");
-     Network n=cached!=null?cached:refresh||!f.exists()?fetch(f,provider):new Network(f);
+   try{if(!Network.permittedProvider(provider)&&!f.exists())throw new IOException(Network.IMPORT_NOTICE);
+     Network n=cached!=null?cached:Network.permittedProvider(provider)&&(refresh||!f.exists())?fetch(f,provider):new Network(f);
     runOnUiThread(()->{if(isDestroyed())return;detail=null;cache[provider]=new java.lang.ref.SoftReference<>(n);net=n;from=n.stops.get(prefs.getString(key("from"),""));to=n.stops.get(prefs.getString(key("to"),""));
      pin=null;if(from==null&&p==0)for(Stop s:n.stops.values()){if(s.name.equals("Aeroport"))from=s;if(s.name.equals("Xàtiva"))to=s;}
      busy=false;render();});
    }catch(Exception e){runOnUiThread(()->{busy=false;error=e instanceof IOException&&e.getMessage()!=null&&!e.getMessage().startsWith("HTTP")?e.getMessage():"No se pudo cargar la red. Comprueba la conexión."+(net!=null?" Se conserva la copia anterior.":"");render();});}
   }).start();
+ }
+ void chooseGtfs(int provider,String credit){
+  if(busy||Guide.active)return;
+  new AlertDialog.Builder(this).setTitle("Importar horario GTFS").setMessage("Elige sólo un ZIP obtenido legalmente de su proveedor. Se valida en este dispositivo; no se envía. La copia instalada sólo se sustituye si el archivo es válido.").setNegativeButton("Cancelar",null).setPositiveButton("Elegir ZIP",(d,i)->{
+   if(provider==3)prefs.edit().putString("pendingImportCredit",credit).apply();
+   Intent doc=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);
+   try{startActivityForResult(doc,710+provider);}catch(ActivityNotFoundException bad){Toast.makeText(this,"No hay selector de archivos",Toast.LENGTH_SHORT).show();}
+  }).show();
+ }
+ @Override protected void onActivityResult(int request,int result,Intent data){
+  super.onActivityResult(request,result,data);
+  if(request<710||request>713||result!=RESULT_OK||data==null||data.getData()==null||busy||Guide.active)return;
+  final int provider=request-710;final Uri uri=data.getData();final String label=provider==3?prefs.getString("pendingImportCredit","Red GTFS importada"):Network.names[provider];
+  busy=true;error="";render();
+  new Thread(()->{
+   try(InputStream in=getContentResolver().openInputStream(uri)){
+    if(in==null)throw new IOException();
+    Network next=Network.importLocal(in,new File(getFilesDir(),"feed"+provider+".zip"));
+    runOnUiThread(()->{if(isDestroyed())return;busy=false;p=provider;cache[p]=new java.lang.ref.SoftReference<>(next);net=next;from=to=pin=null;detail=null;before=change=false;tab=0;
+     SharedPreferences.Editor edit=prefs.edit().putInt("provider",p);if(p==3)edit.putString("customName",label).putString("customCredit",label+" · ZIP importado por el usuario").remove("customSourceDate");edit.remove(key("from")).remove(key("to")).apply();render();});
+   }catch(Exception invalid){runOnUiThread(()->{if(isDestroyed())return;busy=false;error="ZIP GTFS no válido o no compatible. Tu copia anterior se conserva.";render();Toast.makeText(this,error,Toast.LENGTH_LONG).show();});}
+  },"GTFS-local-import").start();
  }
  void save(){if(to==null){before=false;change=false;}pin=null;prefs.edit().putString(key("from"),from==null?"":from.id).putString(key("to"),to==null?"":to.id).apply();limit=12;render();}
  void go(int i){if(i==0){before=false;change=false;time=null;}tab=i;detail=null;limit=12;render();}
@@ -80,7 +112,10 @@ public class MainActivity extends Activity {
   LinearLayout header=row();TextView logo=label(header," MouVLC",20,true);Drawable mark=getDrawable(R.drawable.mv_logo);mark.setBounds(0,0,dp(34),dp(34));logo.setCompoundDrawables(mark,null,null,null);logo.setTextSize(23);logo.setBackground(shape(0xff103450,14));logo.setTextColor(Color.WHITE);logo.setText(" Mapa");logo.setOnClickListener(v->go(5));
   button(header,names()[p]+" ▾",0,()->{if(!busy)new AlertDialog.Builder(this).setItems(names(),(d,i)->{if(p!=i){p=i;prefs.edit().putInt("provider",p).apply();pin=from=to=null;before=change=false;net=null;tab=0;detail=null;load(false);}}).show();});
   if(tab==0&&detail==null){ImageView art=new ImageView(this);art.setImageResource(R.drawable.valencia);art.setScaleType(ImageView.ScaleType.CENTER_CROP);art.setBackground(shape(card,22));art.setClipToOutline(true);add(body,art);art.getLayoutParams().height=dp(getResources().getConfiguration().screenHeightDp<720?88:120);}
-  if(!error.isEmpty()){label(body,error,15,false);button(body,getString(R.string.mv_retry),0,()->load(true));}
+  if(p==3){String credit=prefs.getString("customCredit","Red importada o descargada anteriormente");
+   if(names()[3].contains("CRTM")||credit.contains("CRTM")){TextView source=label(body,"Powered by CRTM · copia local histórica, no garantiza actualidad",12,false);source.setOnClickListener(v->open("https://www.crtm.es/"));}
+   label(body,credit+" · Fecha fuente: "+prefs.getString("customSourceDate","no facilitada")+" · copia local",12,false);}
+  if(!error.isEmpty()){label(body,error,15,false);if(Network.permittedProvider(p))button(body,getString(R.string.mv_retry),0,()->load(true));else button(body,"Importar ZIP GTFS autorizado",R.drawable.mv_tarjeta,()->chooseGtfs(p,names()[p]));}
   if(busy){add(body,new ProgressBar(this));label(body,"Preparando horarios de "+names()[p]+"…",16,false);}
   else if(tab==4)more();
   else if(net!=null&&detail!=null)journey();
@@ -228,14 +263,12 @@ public class MainActivity extends Activity {
  void stamp(){if(file().exists())label(body,"Copia local · "+Instant.ofEpochMilli(file().lastModified()).atZone(TZ).format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")),14,false);}
  void more(){
   label(body,"Datos y preferencias",24,true);stamp();if(net!=null)label(body,net.stops.size()+" paradas · "+net.lines.size()+" variantes",16,false);
-  if(!busy)button(body,"Actualizar "+names()[p],R.drawable.mv_reloj,()->load(true));
-  button(body,updates.label(),R.drawable.mv_reloj,()->updates.show());
-  button(body,"Tema",R.drawable.mv_luna,()->new AlertDialog.Builder(this).setItems(new String[]{"Automático","Claro","Oscuro","AMOLED"},(d,i)->{prefs.edit().putInt("theme",i).apply();render();}).show());
-  button(body,"Idioma",R.drawable.mv_mas,()->new AlertDialog.Builder(this).setItems(new String[]{"Español","Valencià","English"},(d,i)->{prefs.edit().putString("language",new String[]{"es","ca","en"}[i]).apply();recreate();}).show());
+  if(!busy){if(Network.permittedProvider(p))button(body,"Actualizar "+names()[p],R.drawable.mv_reloj,()->load(true));else{button(body,"Abrir copia local",R.drawable.mv_reloj,()->load(false));button(body,"Importar ZIP GTFS autorizado",R.drawable.mv_tarjeta,()->chooseGtfs(p,names()[p]));}}
+  button(body,SettingsPanel.tr(this,"Ajustes","Settings","Configuració"),R.drawable.mv_mas,()->explore.settings());
   button(body,"Valenbisi · disponibilidad",R.drawable.mv_bici,()->Bikes.show(this));
   label(body,"Operadores y tarifas ↗",19,true);
   String[] links={"https://www.metrovalencia.es/","https://www.emtvalencia.es/","https://www.renfe.com/es/es/cercanias/cercanias-valencia","https://atmv.gva.es/"};
   int i=0;for(String s:new String[]{"Metrovalencia","EMT València","Renfe Cercanías","ATMV · SUMA"}){String u=links[i++];button(body,s,0,()->open(u));}
-  label(body,"MouVLC 2.0 beta · Independiente\nHorarios GTFS de FGV y MetroBus. Sin seguimiento. Favoritos y rutas recientes en este dispositivo. Las consultas externas utilizan Internet.",14,false);
+  label(body,"MouVLC "+SettingsPanel.build(this)+" · Independiente\nHorarios GTFS de FGV y MetroBus. Sin seguimiento. Favoritos y rutas recientes en este dispositivo. Las consultas externas utilizan Internet.",14,false);
  }
 }

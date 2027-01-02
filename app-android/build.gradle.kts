@@ -8,6 +8,7 @@ android {
   applicationId = "es.koalasan.mouvlc"
   minSdk = 26
   targetSdk = 36
+  testInstrumentationRunner = "com.buddyapps.appandroid.SettingsSmokeInstrumentation"
   versionCode = releaseInfo.getProperty("versionCode").toInt()
   versionName = releaseInfo.getProperty("versionName")
  }

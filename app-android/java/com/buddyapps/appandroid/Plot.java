@@ -68,7 +68,10 @@ class Plot extends View {
  void hold(float x,float y){}
  public boolean onTouchEvent(MotionEvent e){getParent().requestDisallowInterceptTouchEvent(true);moving=true;removeCallbacks(settle);postDelayed(settle,180);scale.onTouchEvent(e);drag.onTouchEvent(e);return true;}
  protected void onDetachedFromWindow(){visible=Collections.emptySet();super.onDetachedFromWindow();}
+ static volatile long osmBlockedUntil,ignBlockedUntil;
  void request(String key){
+  boolean photo=key.endsWith("/ign");
+  if(System.currentTimeMillis()<(photo?ignBlockedUntil:osmBlockedUntil))return;
   if(!pending.add(key))return;
   File dir=new File(host.getCacheDir(),"streets");
   pool.execute(()->{
@@ -78,9 +81,14 @@ class Plot extends View {
     synchronized(Plot.class){if(HttpResponseCache.getInstalled()==null)HttpResponseCache.install(dir,48L*1024*1024);}
     String[] parts=key.split("/");
     HttpURLConnection h=(HttpURLConnection)new URL(parts.length==4?"https://www.ign.es/wmts/pnoa-ma?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=OI.OrthoimageCoverage&STYLE=default&TILEMATRIXSET=GoogleMapsCompatible&TILEMATRIX="+parts[0]+"&TILECOL="+parts[1]+"&TILEROW="+parts[2]+"&FORMAT=image/jpeg":"https://tile.openstreetmap.org/"+parts[0]+"/"+parts[1]+"/"+parts[2]+".png").openConnection();
-    h.setRequestProperty("User-Agent","MouVLC/2.0 (Android; com.buddyapps.appandroid; Valencia transit map)");
+    h.setUseCaches(true);
+    h.setRequestProperty("User-Agent",RouteServicePolicy.userAgent(host.getPackageManager().getPackageInfo(host.getPackageName(),0).versionName));
     h.setConnectTimeout(6000);h.setReadTimeout(8000);
-    try(InputStream in=h.getInputStream()){Bitmap b=BitmapFactory.decodeStream(in);if(b==null)throw new IOException();tiles.put(key,b);}finally{h.disconnect();}
+    try{
+     int code=h.getResponseCode();if(code==429||code==503){long until=RouteServicePolicy.retryUntil(System.currentTimeMillis(),h.getHeaderField("Retry-After"));if(photo)ignBlockedUntil=until;else osmBlockedUntil=until;}
+     if(code!=200)throw new IOException();
+     try(InputStream in=h.getInputStream()){Bitmap b=BitmapFactory.decodeStream(in);if(b==null)throw new IOException();tiles.put(key,b);}
+    }finally{h.disconnect();}
    }catch(Exception e){error=true;}
    finally{boolean fail=error;post(()->{pending.remove(key);if(fail){if(failed.size()>160)failed.clear();failed.add(key);postDelayed(()->{if(failed.remove(key)&&visible.contains(key))invalidate();},60000);}invalidate();});}
   });

@@ -6,14 +6,21 @@ import java.io.*;
 import java.util.*;
 import org.json.*;
 class Bikes {
+ static long lastRequest,blockedUntil;
+ static synchronized boolean claim(){long now=System.currentTimeMillis();if(now<blockedUntil||now-lastRequest<60000)return false;lastRequest=now;return true;}
+ static synchronized void throttle(String header){blockedUntil=RouteServicePolicy.retryUntil(System.currentTimeMillis(),header);}
  static void show(MainActivity a){
   TextView info=new TextView(a);info.setPadding(32,20,32,20);info.setText("Consultando CityBikes…");
   LinearLayout l=a.box(false);l.addView(info);
   AlertDialog dialog=new AlertDialog.Builder(a).setTitle("Valenbisi").setView(l).setNegativeButton("Cerrar",null).show();
+  if(!claim()){info.setText("Espera un minuto para volver a consultar CityBikes.");return;}
   new Thread(()->{
+   HttpURLConnection h=null;
    try{
-    URLConnection h=new URL("https://api.citybik.es/v2/networks/valenbisi").openConnection();h.setUseCaches(false);h.setConnectTimeout(12000);h.setReadTimeout(15000);
-    String data;try(Scanner sc=new Scanner(h.getInputStream(),"UTF-8")){data=sc.useDelimiter("\\A").next();}
+    h=(HttpURLConnection)new URL("https://api.citybik.es/v2/networks/valenbisi").openConnection();h.setUseCaches(false);h.setConnectTimeout(12000);h.setReadTimeout(15000);
+    h.setRequestProperty("User-Agent",RouteServicePolicy.userAgent(a.getPackageManager().getPackageInfo(a.getPackageName(),0).versionName));
+    int code=h.getResponseCode();if(code==429||code==503)throttle(h.getHeaderField("Retry-After"));if(code!=200)throw new IOException();
+    String data;try(InputStream in=h.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] bytes=new byte[8192];int n;while((n=in.read(bytes))!=-1){if(out.size()+n>3000000)throw new IOException();out.write(bytes,0,n);}data=out.toString("UTF-8");}
     JSONArray arr=new JSONObject(data).getJSONObject("network").getJSONArray("stations");ArrayList<String> items=new ArrayList<>();
     for(int i=0;i<arr.length();i++){
      JSONObject s=arr.getJSONObject(i),e=s.getJSONObject("extra");
@@ -25,7 +32,7 @@ class Bikes {
      ArrayAdapter<String> adapter=new ArrayAdapter<>(a,android.R.layout.simple_list_item_1,items);list.setAdapter(adapter);
      q.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int x,int y,int z){}public void onTextChanged(CharSequence s,int x,int y,int z){adapter.getFilter().filter(s);}public void afterTextChanged(android.text.Editable s){}});
     });
-   }catch(Exception e){a.runOnUiThread(()->info.setText("Sin datos de CityBikes. Vuelve a intentarlo con conexión."));}
+   }catch(Exception e){a.runOnUiThread(()->info.setText("Sin datos de CityBikes. Vuelve a intentarlo más tarde."));}finally{if(h!=null)h.disconnect();}
   }).start();
  }
 }

@@ -96,6 +96,12 @@ final class Roads {
  static String streetOnly(String query){
   return query.replaceFirst("(?iu)[, ]+ *(?:n[º°.]? *)?[0-9]{1,5}[a-z]?$","").trim();
  }
+ static String approximateStreet(String query){
+  String cleaned=query.replaceAll("[,. /]+"," ").trim();
+  java.util.regex.Matcher m=ADDRESS.matcher(cleaned.toLowerCase(java.util.Locale.ROOT));
+  // Match a street followed by house number and municipality. Do not invent a portal.
+  return m.matches()&&m.group(3)!=null?cleaned.substring(0,m.end(1)).trim():streetOnly(query);
+ }
  List<Place> search(String q,double lat,double lon){
   String key=norm(q).replaceAll("[,./]+"," ").replaceFirst("^(avda|av|avenida) +","avinguda ").replaceFirst("^c +","calle ").trim().replace("gasolinera","fuel").replace("farmacia","pharmacy").replace("aparcamiento","parking").replace("restaurante","restaurant").replace("cargador","charging_station").replace("carrer ","calle ");
   if(key.isEmpty())return Collections.emptyList();

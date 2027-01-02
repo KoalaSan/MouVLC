@@ -8,7 +8,7 @@
 - Photon geocoding. https://photon.komoot.io/ , servicio comunitario de Komoot/OpenStreetMap, uso ocasional según sus condiciones. Consulta manual, solo tras aceptar; el texto de búsqueda y la IP llegan al servicio. La consulta no incluye la ubicación del teléfono. Resultados limitados al área de cobertura de MouVLC.
 - Privacidad y caché. MouVLC no incorpora analítica ni seguimiento publicitario. Horarios GTFS se guardan bajo `files/feed*.zip`; la ubicación solo se usa localmente para rutas y navegación. Las teselas visibles usan caché HTTP temporal respetando cabeceras; no hay descarga offline por zonas desde el servidor de teselas OSM.
 
-Direcciones INSPIRE © Dirección General del Catastro (Ministerio de Hacienda), autora y propietaria. https://www.catastro.hacienda.gob.es/INSPIRE/Addresses/46/ES.SDGC.AD.atom_46.xml — uso gratuito con atribución. Extracción de entradas y transformación EPSG 25830 mediante tools/addresses.py (utm). Burjassot, València, Mislata, Godella, Rocafort y Paterna. Cobertura parcial.
+Direcciones INSPIRE © Dirección General del Catastro (Ministerio de Hacienda), autora y propietaria. https://www.catastro.hacienda.gob.es/INSPIRE/Addresses/46/ES.SDGC.AD.atom_46.xml — fuente sujeta a licencia INSPIRE; índice histórico excluido de la variante. Extracción de entradas y transformación EPSG 25830 mediante tools/addresses.py (utm). Burjassot, València, Mislata, Godella, Rocafort y Paterna. Cobertura parcial.
 
 Beta 15 · CartoCiudad © IGN en https://www.cartociudad.es/geocoder/api/geocoder/candidates sustituye a Photon. Información de uso en https://www.cartociudad.es/web/portal/faq. Cobertura española de direcciones bajo demanda, sin ampliar la red de navegación.
 Beta 16 · Ortofotos PNOA © IGN https://www.ign.es/wmts/pnoa-ma . Contornos parciales de población CartoCiudad © IGN. Rutas OSRM FOSSGIS © OpenStreetMap contributors ODbL https://routing.openstreetmap.de/about.html . Uso interactivo ocasional, sin garantía.
@@ -26,3 +26,12 @@ Beta 20 · Catálogo en `Catalog.java` de feeds GTFS oficiales con respuesta HTT
 - Buses Compostela `https://buses-compostela.github.io/gtfs.zip` (1,0 MB).
 - GV Interbus `https://gvinterbus.gva.es/estatico/gtfs.zip` (17,7 MB).
 Todos los horarios son programados; no se muestran posiciones de vehículos. Cada operador conserva su licencia y atribución; no se redistribuyen los ZIP originales.
+
+- Nomenclátor local: GeoNames © GeoNames contributors, CC BY 4.0, https://www.geonames.org/export/; filtro y conversión a towns.dat en tools/localities.py. Datos y licencia separados del código.
+- Revisiones de derechos y condiciones pendientes: LICENSE-REVIEW.md (propuesta, no licencia ni autorización de distribución).
+
+- Variante de revisión: el índice Catastro ya no se empaqueta ni se carga; búsquedas por calle aproximada OSM y CartoCiudad con consentimiento. Las direcciones no garantizan portal. Su extracción histórica no se ejecuta en build o CI.
+
+La lista anterior es historial del desarrollo. La variante Apache habilita exclusivamente Renfe, EMT València, EMT Málaga (URL de distribución del catálogo oficial de Málaga, CC BY-SA 4.0), CRTM autobuses urbanos (atribución CRTM), Metro Bilbao y Buses Compostela (no oficial, CC BY-SA 4.0, Concello/STELA); limita FGV, MetroBus, AMB, Metro Sevilla y GV Interbus a caché e importación local autorizada. Véase LICENSE-REVIEW.md. No se solicitan feeds en CI ni se redistribuyen ZIP.
+
+CRTM se conserva únicamente por importación/copia histórica hasta garantizar la actualidad requerida por su licencia. Metro Bilbao exige fecha fuente antes de sustituir la copia. No se han solicitado datos reales.

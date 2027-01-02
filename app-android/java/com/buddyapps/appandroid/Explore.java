@@ -37,7 +37,7 @@ class Explore {
   }
   return net;
  }
- Street map;FrameLayout root;LinearLayout panel,top,navHud;TextView prompt,guide,metrics;
+ Street map;FrameLayout root,navHud;LinearLayout panel,top;TextView prompt,guide,metrics;
  TextView navPrimary,navAfter,navArrow,navSpeed,navLimit,navTime,navDist,navArrival,navMute,navCompass,navBoard;LinearLayout navSpeedCard;
  boolean boardState;
  final String[] modes={"Coche","Moto","Bici","A pie","Bus / metro","Tren"};
@@ -207,34 +207,35 @@ class Explore {
   v.setContentDescription(text);if(icon!=0){android.graphics.drawable.Drawable dr=a.getDrawable(icon).mutate();dr.setTint(Color.WHITE);v.setCompoundDrawablesWithIntrinsicBounds(null,dr,null,null);v.setCompoundDrawablePadding(dp(3));}
   v.setOnClickListener(x->run.run());return v;
  }
+ // The HUD is a single overlay; controls must never be attached to both root and HUD.
+ void hudFloat(View v,int w,int h,int g,int x,int y){
+  FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(w,h,g);lp.setMargins(dp(x),dp(y),dp(x),dp(y));navHud.addView(v,lp);v.setElevation(dp(4));
+ }
  /** Turn-by-turn navigation HUD over the map, inspired by Google Maps but on real GPS and OSM data. */
  void buildNavHud(){
-  navHud=a.box(false);navHud.setVisibility(View.GONE);navHud.setClickable(false);
+  navHud=new FrameLayout(a);navHud.setVisibility(View.GONE);navHud.setClickable(false);root.addView(navHud,-1,-1);
   LinearLayout banner=a.box(true);banner.setBackground(a.shape(0xff006354,24));banner.setPadding(dp(14),dp(14),dp(14),dp(14));
-  banner.setElevation(dp(6));floatView(banner,land()?dp(360):-1,-2,Gravity.TOP|Gravity.START,10,8);
+  banner.setElevation(dp(6));hudFloat(banner,land()?dp(360):-1,-2,Gravity.TOP|Gravity.START,10,8);
   navArrow=new TextView(a);navArrow.setText("↑");navArrow.setTextSize(40);navArrow.setTextColor(Color.WHITE);
   navArrow.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));navArrow.setGravity(Gravity.CENTER);navArrow.setContentDescription("Maniobra");
   banner.addView(navArrow,dp(62),-1);
   LinearLayout words=a.box(false);banner.addView(words,new LinearLayout.LayoutParams(0,-2,1f));
   navPrimary=a.label(words,"Preparando guía…",24,true);navPrimary.setTextColor(Color.WHITE);navPrimary.setMaxLines(2);
   navAfter=a.label(words,"",14,false);navAfter.setTextColor(0xffc9efe7);
-  navHud.addView(banner);
-  LinearLayout side=a.box(false);side.setClickable(false);floatView(side,-2,-2,Gravity.TOP|Gravity.END,10,8);
+  LinearLayout side=a.box(false);side.setClickable(false);hudFloat(side,-2,-2,Gravity.TOP|Gravity.END,10,8);
   navCompass=navBtn(R.drawable.nav_arrow,"N",()->{follow=!follow;if(follow&&Guide.fix!=null)map.center(Guide.fix.getLatitude(),Guide.fix.getLongitude(),17);sync();});side.addView(navCompass,-1,dp(50));
   side.addView(navBtn(R.drawable.nav_search,"",()->search(false,"")),-1,dp(50));
   navMute=navBtn(0,yes("silent")?"🔇":"🔊",()->{prefs.edit().putBoolean("silent",!yes("silent")).apply();navMute.setText(yes("silent")?"🔇":"🔊");toast(yes("silent")?"Avisos silenciados":"Avisos activados");});side.addView(navMute,-1,dp(50));
   side.addView(navBtn(R.drawable.nav_left,"",zones::layers),-1,dp(50));
-  navHud.addView(side);
   navSpeedCard=a.box(false);navSpeedCard.setBackground(a.shape(0xdd0b1620,26));navSpeedCard.setPadding(dp(12),dp(6),dp(12),dp(6));
-  floatView(navSpeedCard,-2,-2,Gravity.BOTTOM|Gravity.START,10,land()?10:108);
+  hudFloat(navSpeedCard,-2,-2,Gravity.BOTTOM|Gravity.START,10,land()?10:108);
   navSpeed=a.label(navSpeedCard,"--",26,true);navSpeed.setTextColor(Color.WHITE);
   a.label(navSpeedCard,"km/h",11,false).setTextColor(0xffbacbd9);
   navLimit=a.label(navSpeedCard,"",11,true);navLimit.setTextColor(0xffbacbd9);
-  navHud.addView(navSpeedCard);
   TextView report=navBtn(0,"⚠ Notificar",()->a.open("https://www.dgt.es/conoce-el-estado-del-trafico/informacion-e-incidencias-de-trafico/"));
-  floatView(report,-2,-2,Gravity.BOTTOM|Gravity.END,10,land()?10:108);navHud.addView(report);
+  hudFloat(report,-2,-2,Gravity.BOTTOM|Gravity.END,10,land()?10:108);
   LinearLayout eta=a.box(true);eta.setBackground(a.shape(0xff0b0d10,28));eta.setPadding(dp(10),dp(6),dp(10),dp(6));
-  floatView(eta,land()?dp(340):-1,-2,Gravity.BOTTOM|Gravity.START,8,6);
+  hudFloat(eta,land()?dp(340):-1,-2,Gravity.BOTTOM|Gravity.START,8,6);
   TextView close=new TextView(a);close.setText("×");close.setTextSize(28);close.setTextColor(Color.WHITE);close.setGravity(Gravity.CENTER);
   close.setContentDescription("Finalizar navegación");close.setOnClickListener(v->a.stopService(new Intent(a,Guide.class)));eta.addView(close,dp(50),dp(56));
   LinearLayout info=a.box(false);eta.addView(info,new LinearLayout.LayoutParams(0,-2,1f));
@@ -243,13 +244,12 @@ class Explore {
   navDist=a.label(sub,"",13,true);navDist.setTextColor(Color.WHITE);
   navArrival=a.label(sub,"",13,false);navArrival.setTextColor(0xffbacbd9);
   TextView details=navBtn(0,"✦",this::steps);details.setMinWidth(dp(48));eta.addView(details,dp(52),dp(56));
-  navHud.addView(eta);
   navBoard=new TextView(a);navBoard.setText("✓ He subido");navBoard.setTextSize(15);
   navBoard.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));navBoard.setTextColor(Color.WHITE);
   navBoard.setGravity(Gravity.CENTER);navBoard.setMinHeight(dp(50));navBoard.setBackground(a.shape(0xff006354,26));
   navBoard.setContentDescription("Confirmar que has subido al vehículo");
   navBoard.setOnClickListener(v->a.startService(new Intent(a,Guide.class).setAction("BOARD")));
-  floatView(navBoard,dp(160),-2,Gravity.BOTTOM|Gravity.START,10,land()?70:168);navHud.addView(navBoard);
+  hudFloat(navBoard,dp(160),-2,Gravity.BOTTOM|Gravity.START,10,land()?70:168);
  }
  void show(){
   Guide.listener=callback;
@@ -277,7 +277,7 @@ class Explore {
    else{
     if(Guide.roads!=null&&Guide.roads.area!=null&&start==null&&end==null)zones.frame(Guide.roads.area);
     else map.fit();
-    if(start==null&&!autoLocationStarted&&!locating&&zones.stored().isEmpty()){
+    if(start==null&&!autoLocationStarted&&!locating&&zones.stored().isEmpty()&&hasLocation()){
      autoLocationStarted=true;
      navigation=false;
      gps();
@@ -624,19 +624,28 @@ class Explore {
   final int selectedMode=mode;final boolean transit=mode==16,train=transit&&a.p==2;
   final String when=departure==null?"":"&time="+Uri.encode(departure.toString());
   String profile=mode==1?"car":mode==4?"bike":"foot";
-  new AlertDialog.Builder(a).setTitle(transit?"Transporte · Prueba de Transitous":"Ruta online")
-   .setMessage(transit?"Transitous recibirá las coordenadas del origen y destino, la hora y tu IP. Consulta de prueba, sin seguimiento en directo.":from.name+" → "+to.name+"\n\nFOSSGIS recibe y registra las coordenadas de ambos puntos y tu IP. OSRM calcula la ruta sin tráfico en directo ni tus filtros locales. La guía GPS no recalcula fuera de la red local.")
+  new AlertDialog.Builder(a).setTitle(transit?"Transporte · Transitous":"Ruta online")
+   .setMessage(transit?"Transitous recibirá las coordenadas del origen y destino, la hora y tu IP. Consulta no comercial, bajo demanda, sin seguimiento en directo. Fuentes: transitous.org/sources/":from.name+" → "+to.name+"\n\nFOSSGIS recibe y registra las coordenadas de ambos puntos y tu IP. OSRM calcula la ruta sin tráfico en directo ni tus filtros locales. La guía GPS no recalcula fuera de la red local.")
    .setNegativeButton("Cancelar",null).setPositiveButton("Ver rutas",(d,w)->{
     if(id!=token||a.isDestroyed())return;
-    if(SystemClock.elapsedRealtime()-lastQuery<1100){toast("Espera un segundo");return;}
+    if(SystemClock.elapsedRealtime()-lastQuery<(transit?3000:1100)){toast("Espera unos segundos antes de otra consulta");return;}
+    final String serviceKey=transit?"transitous":"osrm";
+    final long now=System.currentTimeMillis(),window=prefs.getLong("route-window-"+serviceKey,0L);
+    final int count=prefs.getInt("route-count-"+serviceKey,0);
+    if(!RouteServicePolicy.allowed(now,window,count,prefs.getLong("route-block-"+serviceKey,0L),transit)){toast("Límite de consultas alcanzado. Usa las rutas locales o vuelve más tarde.");return;}
+    if(transit)prefs.edit().putLong("route-window-"+serviceKey,RouteServicePolicy.window(now,window)).putInt("route-count-"+serviceKey,RouteServicePolicy.tally(now,window,count)+1).apply();
     lastQuery=SystemClock.elapsedRealtime();final int requestId=++token;message="Buscando rutas…";refresh();
     calculation=worker.submit(()->{
      List<Journey> routes=new ArrayList<>();HttpURLConnection con=null;
      try{
       String url=transit?String.format(Locale.ROOT,"https://api.transitous.org/api/v5/plan?fromPlace=%.6f,%.6f&toPlace=%.6f,%.6f&numItineraries=3",from.lat,from.lon,to.lat,to.lon)+when+(train?"&transitModes=RAIL":""):String.format(Locale.ROOT,"https://routing.openstreetmap.de/routed-%s/route/v1/driving/%.6f,%.6f;%.6f,%.6f?alternatives=true&overview=full&steps=true&geometries=geojson",profile,from.lon,from.lat,to.lon,to.lat);
       con=(HttpURLConnection)new URL(url).openConnection();con.setUseCaches(false);
-      con.setRequestProperty("User-Agent","MouVLC/2.0 (Android; https://github.com/KoalaSan/MouVLC)");
+      String version=a.getPackageManager().getPackageInfo(a.getPackageName(),0).versionName;
+      con.setRequestProperty("User-Agent",RouteServicePolicy.userAgent(version));
       con.setConnectTimeout(8000);con.setReadTimeout(20000);
+      int status=con.getResponseCode();
+      if(status==429||status==503){prefs.edit().putLong("route-block-"+serviceKey,RouteServicePolicy.retryUntil(System.currentTimeMillis(),con.getHeaderField("Retry-After"))).apply();throw new IOException("Service throttled");}
+      if(status!=200)throw new IOException("Service unavailable");
       try(InputStream in=con.getInputStream();ByteArrayOutputStream data=new ByteArrayOutputStream()){
        byte[] buf=new byte[8192];int size;
        while((size=in.read(buf))!=-1){if(data.size()+size>4000000)throw new IOException();data.write(buf,0,size);}
@@ -649,7 +658,7 @@ class Explore {
      }catch(Exception e){routes.clear();}finally{if(con!=null)con.disconnect();}
      a.runOnUiThread(()->{
       if(token!=requestId||a.isDestroyed()||worker.isShutdown())return;
-      if(!routes.isEmpty())compared.put(modeKey(),routes);previews=routes;chosen=0;route=routes.isEmpty()?null:routes.get(0).guidance;message=routes.isEmpty()?"Sin ruta online. Revisa los puntos o la conexión.":"";
+      if(!routes.isEmpty())compared.put(modeKey(),routes);previews=routes;chosen=0;route=routes.isEmpty()?null:routes.get(0).guidance;message=routes.isEmpty()?(System.currentTimeMillis()<prefs.getLong("route-block-"+serviceKey,0L)?"Servicio temporalmente limitado. Vuelve más tarde o usa rutas locales.":"Sin ruta online. Revisa los puntos o la conexión."):"";
       refresh();map.post(()->map.fit());
      });
     });
@@ -722,6 +731,14 @@ class Explore {
      if(!portal){
       if(Zones.towns!=null&&query.length()>=3)found.addAll(Zones.towns.search(query,4));
       List<Place> streets=Guide.roads.search(street,lat,lon);
+      // A street can be found without a third-party house-number index. Prefer exact local query first.
+      if(streets.isEmpty()){
+       String approximate=approximateStreet(query);
+       if(!approximate.equals(street)){
+        List<Place> candidates=Guide.roads.search(approximate,lat,lon);
+        if(!candidates.isEmpty()){streets=candidates;street=approximate;}
+       }
+      }
       if(!street.equals(query)&&Guide.roads.area!=null){
        List<Place> precise=Guide.roads.search(query,lat,lon);
        if(!precise.isEmpty()){streets=precise;street=query;}
@@ -732,7 +749,7 @@ class Explore {
     }
    }
    q.setError(null);
-   hint.setText(query.isEmpty()?(found.isEmpty()?"Escribe una calle o un lugar":"Lugares guardados"):portal?"Entrada · D. G. del Catastro (Ministerio de Hacienda)":coordinates?"Coordenadas":found.isEmpty()?"Sin resultados locales":!street.equals(query)?"Solo calle · Busca online para comprobar el portal":"Resultados sin conexión · Distancia al centro del mapa");
+   hint.setText(query.isEmpty()?(found.isEmpty()?"Escribe una calle o un lugar":"Lugares guardados"):portal?"Entrada · D. G. del Catastro (Ministerio de Hacienda)":coordinates?"Coordenadas":found.isEmpty()?"Sin resultados locales":!street.equals(query)?"Calle aproximada · Comprueba municipio y portal":"Resultados sin conexión · Distancia al centro del mapa");
    list.setVisibility(found.isEmpty()?View.GONE:View.VISIBLE);list.getLayoutParams().height=dp(found.size()==1?80:150);list.requestLayout();
    online.setVisibility(query.length()>2&&!coordinates&&!portal?View.VISIBLE:View.GONE);
    list.setAdapter(new ArrayAdapter<Place>(a,android.R.layout.simple_list_item_1,found){
@@ -860,7 +877,7 @@ class Explore {
    {R.drawable.mv_luna,R.drawable.mv_mapa,R.drawable.mv_metro,R.drawable.mv_tarjeta,R.drawable.mv_mas}
   };
   final String[][] names={
-   {"Preferencias y avisos","Lugares guardados","Valenbisi","Transporte público","Tráfico DGT ↗"},
+   {SettingsPanel.tr(a,"Ajustes","Settings","Configuració"),"Lugares guardados","Valenbisi","Transporte público","Tráfico DGT ↗"},
    {"Gasolineras","Aparcamientos","Carga eléctrica","Farmacias","Hospitales","Restaurantes"},
    {"Tema","Mapas sin conexión","Horarios oficiales sin conexión","Datos y licencias","Privacidad"}
   };
@@ -924,13 +941,12 @@ class Explore {
   else if(i==0)new AlertDialog.Builder(a).setTitle("Tema").setItems(new String[]{"Automático","Claro","Oscuro","AMOLED"},(x,j)->{prefs.edit().putInt("theme",j).apply();showTheme();}).show();
   else if(i==1)zones.open();
   else if(i==2)zones.timetables();
-  else if(i==3)new AlertDialog.Builder(a).setMessage("MouVLC 2.0 beta · © OpenStreetMap contributors · ODbL 1.0, extracto Geofabrik. Horarios de Cercanías Renfe · Open Data Renfe, CC BY 4.0. Transporte programado, sin posición en directo del tren. Sin tráfico en el cálculo. La ubicación se procesa en el dispositivo; el mapa solicita teselas de la zona visible. La señalización real tiene prioridad.")
-    .setPositiveButton("OpenStreetMap",(x,j)->a.open("https://www.openstreetmap.org/copyright"))
-    .setNegativeButton("Renfe CC BY 4.0",(x,j)->a.open("https://data.renfe.com/dataset/horarios-cercanias")).show();
-  else new AlertDialog.Builder(a).setTitle("Privacidad").setMessage("MouVLC no usa publicidad, registro ni analítica. Tu ubicación se usa en el dispositivo para calcular rutas y seguimiento. No se publica, vende ni comparte tu historial. Las teselas y horarios se descargan desde fuentes públicas.").setPositiveButton("Entendido",null).show();
+  else if(i==3)new SettingsPanel(a).about();
+  else SettingsPanel.privacy(a);
  }
  void showTheme(){a.render();}
  void settings(){
+  if(!Guide.active){new SettingsPanel(a).show();return;}
   String[] keys={"voice","vibrate","turn","arrival","speed","tone","silent","short","toll","highway","stairs"};
   String[] title={"Voz","Vibración","Avisos de giro","Aviso de llegada","Exceso de velocidad · +5 km/h","Sonido breve","Silencio total","Ruta más corta","Evitar peajes","Evitar vías rápidas","Evitar escaleras"};
   LinearLayout l=a.box(false);ScrollView sc=new ScrollView(a);sc.addView(l);

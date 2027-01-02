@@ -55,8 +55,9 @@ final class Zones {
   });
  }
  Roads base()throws IOException{
-  Roads graph=new Roads(a.getAssets().open("valencia.bin"));
-  graph.loadDoors(a.getAssets().open("portales.tsv"));return graph;
+  // The licensed ODbL graph is independent of the historical Catastro index.
+  // Do not load or bundle the latter pending redistribution review.
+  return new Roads(a.getAssets().open("valencia.bin"));
  }
  void frame(Area zone){
   if(e.map==null)return;
@@ -230,15 +231,17 @@ final class Zones {
  void timetables(){
   if(Guide.active){e.toast("Finaliza la guía para descargar horarios");return;}
   LinearLayout l=a.box(false);Dialog d=sheet("Horarios sin conexión",l);
-  a.label(l,"Fuentes oficiales verificadas. Se guarda solo la zona elegida; no se distribuyen los archivos completos.",13,false);
+  a.label(l,"Fuentes con permiso de descarga confirmado; las demás conservan la opción de importar un ZIP autorizado. No se distribuyen los archivos completos.",13,false);
+  button(l,"Importar ZIP GTFS autorizado",()->{d.dismiss();a.chooseGtfs(3,"Red GTFS importada");});
   for(Catalog.Feed feed:Catalog.FEEDS){
-   TextView row=button(l,feed.name+"\n"+feed.credit+" · "+feed.license,()->{d.dismiss();timetableArea(feed);});
+   TextView row=button(l,feed.name+"\n"+feed.credit+" · "+feed.license+(feed.downloadable()?" · Descargar":" · Solo importar"),()->{d.dismiss();if(feed.downloadable())timetableArea(feed);else a.chooseGtfs(3,feed.name);});
    row.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);row.setPadding(dp(12),dp(8),dp(12),dp(8));
    if(feed.renfe)e.primary(row);
   }
   a.label(l,"Tren · Horario programado de Renfe, sin posición en directo. Consulta la licencia de cada operador antes de redistribuir.",12,false);
  }
  void timetableArea(Catalog.Feed feed){
+  if(!feed.downloadable()){a.chooseGtfs(3,feed.name);return;}
   if(e.end!=null){
    Place p=e.end;new AlertDialog.Builder(a).setTitle("Zona de horarios").setItems(
     new String[]{"Alrededor de "+p.name,"Centro del mapa","Buscar población"},(d,i)->{
@@ -298,6 +301,7 @@ final class Zones {
   return new double[]{.25,.5,1.0}[Math.min(2,choice)];
  }
  void downloadTimetable(Catalog.Feed feed,double lat,double lon,double half){
+  if(!feed.downloadable()){a.chooseGtfs(3,feed.name);return;}
   if(job!=null&&!job.isDone()){e.toast("Hay una descarga en curso");return;}
   LinearLayout l=a.box(false);Dialog d=sheet("Descargando horarios",l);
   a.label(l,feed.name,16,true);
@@ -313,7 +317,7 @@ final class Zones {
      ?new File(new File(a.getFilesDir(),"renfe"),Catalog.regionId(south,north,west,east)+".zip")
      :new File(a.getFilesDir(),"feed3.zip");
     Catalog.Status say=s->a.runOnUiThread(()->{if(!closed&&id==generation)status.setText(s);});
-    Catalog.install(feed,lat,lon,half,target,say);
+    Network installed=Catalog.install(feed,lat,lon,half,target,say);
     a.runOnUiThread(()->{
      if(closed||id!=generation)return;
      task=null;d.dismiss();
@@ -323,7 +327,7 @@ final class Zones {
       e.toast("Horarios de Renfe guardados para "+String.format(Locale.ROOT,"%.2f, %.2f",lat,lon));
      }else{
       a.p=3;a.cache[3]=null;a.net=null;
-      a.prefs.edit().putInt("provider",3).putString("customName",feed.name).apply();
+      a.prefs.edit().putInt("provider",3).putString("customName",feed.name).putString("customCredit",feed.credit+" · "+feed.license+" · subconjunto local").putString("customSourceDate",installed.sourceModified.isEmpty()?"no facilitada":installed.sourceModified).apply();
       e.start=null;e.end=null;e.publicRide=null;e.publicRides=Collections.emptyList();e.publicQueried=false;
       a.load(false);e.plan();
       e.toast("Red cargada · "+feed.name);
